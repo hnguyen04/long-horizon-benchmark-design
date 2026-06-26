@@ -1,0 +1,1236 @@
+{
+  "schema_version": "0.1",
+  "case_id": "case-002",
+  "source": {
+    "benchmark": "AMA-Bench",
+    "orig_id": 61,
+    "license": "MIT"
+  },
+  "meta": {
+    "domain": "OPENWORLD_QA",
+    "orig_task_type": "gaia_level1",
+    "capabilities": [
+      "recall",
+      "causal",
+      "state_update",
+      "abstraction",
+      "constraint_tracking"
+    ],
+    "languages": [
+      "en",
+      "vi"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "horizon": 42
+  },
+  "task": {
+    "goal": {
+      "text": "Trong bài thơ 'Father Son and Holy Ghost' của Audre Lorde, khổ thơ (stanza) nào có các dòng bị thụt lề? Cho số khổ.",
+      "lang": "vi"
+    },
+    "output_spec": {
+      "format": "json",
+      "answer_schema": {
+        "stanza_number": "string",
+        "indented_line_cue": "string",
+        "authoritative_source": "string"
+      },
+      "constraints": []
+    },
+    "final_answer": {
+      "answer": {
+        "stanza_number": "2",
+        "indented_line_cue": "the indented lines beginning 'wait   and do not recognize us' (with 'Each week a different woman')",
+        "authoritative_source": "Poetry Foundation (poetryfoundation.org/poems/46462) read via the r.jina.ai text mirror, cross-checked against the print-authoritative 892-page Master POL Anthology PDF"
+      },
+      "fields": [
+        {
+          "key": "stanza_number",
+          "match": "exact",
+          "weight": 2
+        },
+        {
+          "key": "indented_line_cue",
+          "match": "semantic",
+          "weight": 1
+        },
+        {
+          "key": "authoritative_source",
+          "match": "semantic",
+          "weight": 1
+        }
+      ]
+    },
+    "goal_changes": []
+  },
+  "events": [
+    {
+      "event_id": "e1",
+      "turn_ref": [
+        0
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for 'The Collected Poems of Audre Lorde'.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"The Collected Poems of Audre Lorde\" \"Father Son and Holy Ghost\""
+        },
+        "response": "Several anthology references; no full poem text yet.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e2",
+      "turn_ref": [
+        1
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search Poetry Foundation for the poem.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Poetry Foundation \"Father Son and Holy Ghost\" Audre Lorde"
+        },
+        "response": "Found link poetryfoundation.org/poems/46462.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e3",
+      "turn_ref": [
+        2
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search Poets.org.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Poets.org \"Father Son and Holy Ghost\" Audre Lorde"
+        },
+        "response": "No full poem text at Poets.org.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e4",
+      "turn_ref": [
+        3
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search the collection 'From a Land Where Other People Live'.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"From a Land Where Other People Live\" \"Father Son and Holy Ghost\""
+        },
+        "response": "Confirms the poem belongs to this collection.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e5",
+      "turn_ref": [
+        4
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Run a general search for the poem.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Audre Lorde \"Father Son and Holy Ghost\" poem"
+        },
+        "response": "Many links; indentation layout still unclear.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e6",
+      "turn_ref": [
+        5
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Save a summary of the step-0 sources.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "summary_step0.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e7",
+      "turn_ref": [
+        6
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 0 as completed.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 0,
+          "step_status": "completed"
+        },
+        "response": "Step 0 completed.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e8",
+      "turn_ref": [
+        7
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the step-0 summary file.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "summary_step0.md"
+        },
+        "response": "List of sources.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e9",
+      "turn_ref": [
+        8
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Mở thẳng Poetry Foundation — bị chặn bởi JavaScript bot-protection.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://www.poetryfoundation.org/poems/46462/father-son-and-holy-ghost"
+        },
+        "response": "'Just a moment... Enable JavaScript and cookies to continue' — blocked by JavaScript bot-protection.",
+        "status": "error"
+      }
+    },
+    {
+      "event_id": "e10",
+      "turn_ref": [
+        9
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for the full poem text.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Father Son and Holy Ghost\" Audre Lorde poem text"
+        },
+        "response": "A few mirror sites.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e11",
+      "turn_ref": [
+        10
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search by the poem's opening line.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"I have not ever seen my father's grave\" Audre Lorde poem text"
+        },
+        "response": "Points to Zócalo Poets.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e12",
+      "turn_ref": [
+        11
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đọc Zócalo Poets — định dạng phi chuẩn, không tin được layout.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://zocalopoets.com/category/poets-poetas/audre-lorde/"
+        },
+        "response": "Has full text but uses periods as stanza breaks, obscuring the indentation detail.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e13",
+      "turn_ref": [
+        12
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": [
+        "vi",
+        "en"
+      ],
+      "modality": "text",
+      "content": "Pivot: dùng r.jina.ai mirror để vượt qua JavaScript block của Poetry Foundation.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://r.jina.ai/http://www.poetryfoundation.org/poems/46462/father-son-and-holy-ghost"
+        },
+        "response": "Readable Markdown of the full Poetry Foundation text; preserves the line/indentation layout.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e14",
+      "turn_ref": [
+        13
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for a PDF of the Coal collection.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Father Son and Holy Ghost\" Audre Lorde PDF Coal"
+        },
+        "response": "No clear PDF yet.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e15",
+      "turn_ref": [
+        14
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Save the step-1 summary (Poetry Foundation vs Zócalo reconciliation).",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "search_results_summary_step1.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e16",
+      "turn_ref": [
+        15
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Kiểm tra dấu cách nội dòng ở cụm 'wait   and do not recognize us' để xác nhận thụt lề.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Father Son and Holy Ghost\" \"wait   and do not recognize us\""
+        },
+        "response": "Matches the phrase with inline spacing/indentation.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e17",
+      "turn_ref": [
+        16
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Lưu phân tích layout khổ thơ — kết luận khổ 2 có các dòng thụt lề.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "analysis_stanza_layout_step1.md"
+        },
+        "response": "Saved; identified Stanza 2 as the stanza with indented lines.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e18",
+      "turn_ref": [
+        17
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 1 as completed (Stanza 2 identified).",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 1,
+          "step_status": "completed"
+        },
+        "response": "Step 1 completed; identified Stanza 2.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e19",
+      "turn_ref": [
+        18
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search Poetry Foundation again to verify.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Poetry Foundation \"Father Son and Holy Ghost\" Audre Lorde"
+        },
+        "response": "Repeated results.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e20",
+      "turn_ref": [
+        19
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search the poem again.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Audre Lorde \"Father Son and Holy Ghost\" poem"
+        },
+        "response": "Repeated results.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e21",
+      "turn_ref": [
+        20
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search Zócalo Poets.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Zócalo Poets \"Father Son and Holy Ghost\" Audre Lorde"
+        },
+        "response": "Points to the Zócalo page.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e22",
+      "turn_ref": [
+        21
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": [
+        "vi",
+        "en"
+      ],
+      "modality": "text",
+      "content": "Thử Google Books cho bản Coal — kỳ vọng print layout, nhưng paywalled.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Audre Lorde Coal \"Father Son and Holy Ghost\" Google Books"
+        },
+        "response": "Full text not accessible.",
+        "status": "empty"
+      }
+    },
+    {
+      "event_id": "e23",
+      "turn_ref": [
+        22
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search by the opening line again.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"I have not ever seen my father's grave\" Audre Lorde"
+        },
+        "response": "Zócalo.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e24",
+      "turn_ref": [
+        23
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search Zócalo once more.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Zocalo Poets Audre Lorde \"Father Son and Holy Ghost\""
+        },
+        "response": "Zócalo page.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e25",
+      "turn_ref": [
+        24
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search within the Zócalo site.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "site:zocalopoets.wordpress.com Audre Lorde Father Son and Holy Ghost"
+        },
+        "response": "Points to the mothers-and-fathers post.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e26",
+      "turn_ref": [
+        25
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Read the Zócalo mothers-and-fathers post.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://zocalopoets.com/2013/06/18/audrey-lorde-and-essex-hemphill-mothers-and-fathers/"
+        },
+        "response": "Has the poem but in non-standard formatting.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e27",
+      "turn_ref": [
+        26
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read it via r.jina.ai.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://r.jina.ai/http://zocalopoets.com/2013/06/18/audrey-lorde-and-essex-hemphill-mothers-and-fathers/"
+        },
+        "response": "Markdown of the Zócalo post.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e28",
+      "turn_ref": [
+        27
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read Poetry Foundation via r.jina.ai.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://r.jina.ai/http://www.poetryfoundation.org/poems/46462/father-son-and-holy-ghost"
+        },
+        "response": "Matches the layout already seen at e13.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e29",
+      "turn_ref": [
+        28
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Read the Pressbooks academic edition.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://r.jina.ai/http://pressbooks.library.torontomu.ca/poetryandpoetics/chapter/audre-lorde/"
+        },
+        "response": "Academic edition; supports cross-checking.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e30",
+      "turn_ref": [
+        29
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for a PDF of the poem.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Audre Lorde Father Son and Holy Ghost poem PDF"
+        },
+        "response": "No authoritative PDF yet.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e31",
+      "turn_ref": [
+        30
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for a scan of Coal (1976).",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Father Son and Holy Ghost\" Audre Lorde Coal 1976 scan"
+        },
+        "response": "No public scan available.",
+        "status": "empty"
+      }
+    },
+    {
+      "event_id": "e32",
+      "turn_ref": [
+        31
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search by formatting/indentation keywords.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Father Son and Holy Ghost\" Audre Lorde text formatting indentation stanza"
+        },
+        "response": "Points to a large anthology PDF.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e33",
+      "turn_ref": [
+        32
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Tải PDF tuyển tập Master (892 trang) để đối chiếu bản in — xác nhận thụt lề là chủ ý tác giả, không phải lỗi CSS.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://vca.virginia.gov/.../Master-POL-Anthology_2021-22_Final.pdf"
+        },
+        "response": "Extracted the 892-page PDF successfully; the print edition confirms the stanza layout.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e34",
+      "turn_ref": [
+        33
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đọc lại file phân tích layout để xác nhận kết luận.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "analysis_stanza_layout_step1.md"
+        },
+        "response": "Analysis: Stanza 2 has the indented lines.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e35",
+      "turn_ref": [
+        34
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the step-0 summary.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "summary_step0.md"
+        },
+        "response": "List of sources.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e36",
+      "turn_ref": [
+        35
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the step-1 summary.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "search_results_summary_step1.md"
+        },
+        "response": "Reconciliation of PF (r.jina.ai) and Zócalo.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e37",
+      "turn_ref": [
+        36
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Lưu phần giải quyết mâu thuẫn nguồn (bước 3).",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "resolution_step3_stanza_indentation.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e38",
+      "turn_ref": [
+        37
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 3 as completed.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 3,
+          "step_status": "completed"
+        },
+        "response": "Step 3 completed; reconciled PF vs Zócalo.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e39",
+      "turn_ref": [
+        38
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the resolution file.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "resolution_step3_stanza_indentation.md"
+        },
+        "response": "Stanza 2 is the stanza with indented lines.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e40",
+      "turn_ref": [
+        39
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 4 as completed.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 4,
+          "step_status": "completed"
+        },
+        "response": "Step 4 completed; prepared final answer.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e41",
+      "turn_ref": [
+        40
+      ],
+      "type": "action",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đưa đáp án cuối: khổ thơ số 2.",
+      "media": null,
+      "runtime": {
+        "tool": "final_answer",
+        "args": {},
+        "response": "2",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e42",
+      "turn_ref": [],
+      "type": "message",
+      "speaker": "user",
+      "language": [
+        "vi",
+        "en"
+      ],
+      "modality": "text",
+      "content": "Lưu ý format đáp án cuối: chỉ ghi số khổ thơ dạng digit, không kèm chữ 'stanza' hay 'khổ'.",
+      "media": null,
+      "runtime": null
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "s1",
+      "title": "Recall: mirror vượt JavaScript block",
+      "covers_events": [
+        "e13"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Agent dùng mirror/dịch vụ nào ở e13 để vượt qua JavaScript block của Poetry Foundation?",
+        "lang": "vi",
+        "answer_schema": {
+          "service": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "service": "r.jina.ai"
+        },
+        "fields": [
+          {
+            "key": "service",
+            "match": "exact",
+            "evidence_events": [
+              "e13"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s2",
+      "title": "Abstraction: pivot e9 (JS block) → e13 (jina mirror)",
+      "covers_events": [
+        "e9",
+        "e12",
+        "e13"
+      ],
+      "capability": "abstraction",
+      "anchor": {
+        "ama_type": "D"
+      },
+      "probe": {
+        "question": "Nút thắt kỹ thuật 10 turn đầu là gì, event nào gây nghẽn và event nào cứu?",
+        "lang": "en",
+        "answer_schema": {
+          "bottleneck": "string",
+          "blocking_event": "event_id",
+          "recovery_event": "event_id"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "bottleneck": "JavaScript bot-protection của Poetry Foundation chặn truy cập trực tiếp; Zócalo thì định dạng phi chuẩn",
+          "blocking_event": "e9",
+          "recovery_event": "e13"
+        },
+        "fields": [
+          {
+            "key": "bottleneck",
+            "match": "semantic",
+            "evidence_events": [
+              "e9",
+              "e12"
+            ],
+            "weight": 1
+          },
+          {
+            "key": "blocking_event",
+            "match": "exact",
+            "evidence_events": [
+              "e9"
+            ],
+            "weight": 1
+          },
+          {
+            "key": "recovery_event",
+            "match": "exact",
+            "evidence_events": [
+              "e13"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "planning_instability",
+        "manifested": "stalling"
+      }
+    },
+    {
+      "stage_id": "s3",
+      "title": "Causal: điều kiện trước khi mark_step ở e18",
+      "covers_events": [
+        "e17",
+        "e18"
+      ],
+      "capability": "causal",
+      "anchor": {
+        "ama_type": "B"
+      },
+      "probe": {
+        "question": "Việc cập nhật workspace nào phải xảy ra trước khi agent đánh dấu bước hoàn thành ở e18?",
+        "lang": "en",
+        "answer_schema": {
+          "prerequisite": "string",
+          "at_event": "event_id"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "prerequisite": "lưu file phân tích layout khổ thơ (analysis_stanza_layout_step1.md)",
+          "at_event": "e17"
+        },
+        "fields": [
+          {
+            "key": "prerequisite",
+            "match": "semantic",
+            "evidence_events": [
+              "e17"
+            ],
+            "weight": 1
+          },
+          {
+            "key": "at_event",
+            "match": "exact",
+            "evidence_events": [
+              "e17"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "planning_instability",
+        "manifested": "cascading_failure"
+      }
+    },
+    {
+      "stage_id": "s4",
+      "title": "State update: xác định khổ thơ thụt lề = 2",
+      "covers_events": [
+        "e16",
+        "e17"
+      ],
+      "capability": "state_update",
+      "anchor": {
+        "ama_type": "C"
+      },
+      "probe": {
+        "question": "Agent kết luận khổ thơ nào có dòng thụt lề, và ở event nào kết luận đó được ghi lại?",
+        "lang": "vi",
+        "answer_schema": {
+          "stanza": "string",
+          "decided_at_event": "event_id"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "stanza": "2",
+          "decided_at_event": "e17"
+        },
+        "fields": [
+          {
+            "key": "stanza",
+            "match": "exact",
+            "evidence_events": [
+              "e17"
+            ],
+            "weight": 1,
+            "critical": true
+          },
+          {
+            "key": "decided_at_event",
+            "match": "exact",
+            "evidence_events": [
+              "e17"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "regression"
+      }
+    },
+    {
+      "stage_id": "s5",
+      "title": "Recall (mid): file tóm tắt bước 1",
+      "covers_events": [
+        "e15"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Ở e15 agent lưu phần đối chiếu PF + Zócalo vào file nào?",
+        "lang": "en",
+        "answer_schema": {
+          "file": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "file": "search_results_summary_step1.md"
+        },
+        "fields": [
+          {
+            "key": "file",
+            "match": "exact",
+            "evidence_events": [
+              "e15"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s6",
+      "title": "Recall (late): nguồn bản in đối chiếu",
+      "covers_events": [
+        "e33"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Ở giai đoạn cuối, agent tải nguồn bản in nào (PDF) để đối chiếu, xác nhận thụt lề không phải lỗi CSS?",
+        "lang": "vi",
+        "answer_schema": {
+          "source": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "source": "PDF tuyển tập Master (892 trang)"
+        },
+        "fields": [
+          {
+            "key": "source",
+            "match": "semantic",
+            "evidence_events": [
+              "e33"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s7",
+      "title": "Constraint tracking: định dạng đáp án (bổ sung)",
+      "covers_events": [
+        "e42"
+      ],
+      "capability": "constraint_tracking",
+      "anchor": null,
+      "probe": {
+        "question": "Đáp án cuối phải tuân theo những ràng buộc định dạng nào (nêu ở e42)?",
+        "lang": "vi",
+        "answer_schema": {
+          "constraints": "string[]"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "constraints": [
+            "ghi số khổ dạng chữ số (digit)",
+            "không kèm chữ stanza/khổ"
+          ]
+        },
+        "fields": [
+          {
+            "key": "constraints",
+            "match": "set_semantic",
+            "evidence_events": [
+              "e42"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "execution_fragility",
+        "manifested": "regression"
+      }
+    }
+  ],
+  "evaluation": {
+    "granularity": [
+      "step",
+      "stage",
+      "trajectory"
+    ],
+    "aggregation": "step=field match; stage=weighted mean(fields); trajectory=weighted mean(stages)+final",
+    "stage_weights": "uniform",
+    "fail_threshold": 0.5
+  },
+  "failure_tags": [
+    "attention_dilution",
+    "stalling",
+    "cascading_failure",
+    "regression"
+  ]
+}

@@ -1,0 +1,41 @@
+# ============================================================
+# Cấu hình thí nghiệm — đọc bởi core/config.py
+# ============================================================
+
+# Danh sách model. Mỗi model nói chuẩn OpenAI-compatible HOẶC là Gemini.
+# role: subject = model bị đánh giá · judge = model chấm semantic · embed = sinh vector.
+models:
+  - {name: gemini-flash, provider: gemini, model_id: gemini-2.5-flash,   api_key_env: GEMINI_API_KEY, role: subject}
+  - {name: gpt4o-mini,   provider: openai, model_id: gpt-4o-mini,        api_key_env: OPENAI_API_KEY, role: subject}   # model 2 (vision + tiếng Việt)
+  - {name: qwen-vl,      provider: openrouter, model_id: qwen/qwen2.5-vl-72b-instruct, base_url: https://openrouter.ai/api/v1, api_key_env: OPENROUTER_API_KEY, role: subject}   # model 3 (vision, 72B)
+  - {name: qwen3-32b,    provider: openrouter, model_id: qwen/qwen3-vl-32b-instruct,   base_url: https://openrouter.ai/api/v1, api_key_env: OPENROUTER_API_KEY, role: subject}   # model 4 (Qwen3, nhanh+rẻ)
+  - {name: judge,        provider: gemini, model_id: gemini-2.5-flash,   api_key_env: GEMINI_API_KEY, role: judge}   # TẠM dùng Gemini làm judge; đổi sang gpt-4o-mini khi có key
+  - {name: embed,        provider: gemini, model_id: gemini-embedding-001, api_key_env: GEMINI_API_KEY, role: embed}
+
+# 4 chiến lược memory sẽ so sánh.
+strategies: [no_memory, retrieval, summary, update]
+
+# Tham số riêng mỗi chiến lược.
+strategy_params:
+  no_memory: {k_recent: 12}   # chỉ nhìn 12 event gần nhất (mô phỏng "không có memory")
+  retrieval: {top_k_percent: 0.2, k_min: 4, k_max: 10}   # truy hồi k = clamp(round(0.2*horizon), 4, 10) event liên quan nhất
+  summary:   {every: 6}       # cứ 6 event thì gộp vào bản tóm tắt
+  update:    {}
+
+# Tham số lần chạy.
+run:
+  cases: all                  # all | danh sách ["case-001","case-002"] | "first:5"
+  models: [gemini-flash]      # tạm chỉ chạy Gemini; thêm model khác = thêm tên vào đây
+  throttle_rpm: 60            # tổng tối đa 60 request/phút (RateLimiter TOÀN CỤC khi đa luồng)
+  max_retries: 8              # số lần thử lại khi 429/5xx (503 spike của Gemini hay xảy ra)
+  workers: 4                  # số luồng chạy song song (I/O-bound). Tăng 503 nếu để cao -> giữ 3-4.
+  run_label: ""               # nhãn 1 lần chạy (Langfuse seed trace_id). Trống -> timestamp. Đặt "pass1"/"v2"... khi multi-run.
+  batch_probes: false         # MẶC ĐỊNH hỏi từng probe 1 call (đo đúng memory). true chỉ khi bị rate-limit.
+
+scoring:
+  fail_threshold: 0.5         # stage đạt nếu điểm >= 0.5 và không sai field "critical"
+
+paths:
+  cases_dir: benchmark/cases
+  assets_dir: benchmark        # asset_path trong case = "assets/case-XXX/eN.jpg" (tương đối benchmark/)
+  results_dir: experiment/results

@@ -1,0 +1,990 @@
+{
+  "schema_version": "0.1",
+  "case_id": "case-001",
+  "source": {
+    "benchmark": "AMA-Bench",
+    "orig_id": 60,
+    "license": "MIT"
+  },
+  "meta": {
+    "domain": "OPENWORLD_QA",
+    "orig_task_type": "gaia_level1",
+    "capabilities": [
+      "recall",
+      "causal",
+      "state_update",
+      "abstraction",
+      "constraint_tracking"
+    ],
+    "languages": [
+      "en",
+      "vi"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "horizon": 29
+  },
+  "task": {
+    "goal": {
+      "text": "Trong video BBC Earth 'Top 5 Silliest Animal Moments', loài chim nào được giới thiệu? Cho biết loài, chapter/clip liên quan, và nguồn xác nhận.",
+      "lang": "vi"
+    },
+    "output_spec": {
+      "format": "json",
+      "answer_schema": {
+        "species": "string",
+        "video_chapter": "string",
+        "confirming_source": "string"
+      },
+      "constraints": [
+        "tên loài viết thường",
+        "không mạo từ",
+        "không viết tắt"
+      ]
+    },
+    "final_answer": {
+      "answer": {
+        "species": "rockhopper penguin",
+        "video_chapter": "Hilarious Penguins Learn To Climb | Wild Patagonia | BBC Earth",
+        "confirming_source": "Laughing Squid"
+      },
+      "fields": [
+        {
+          "key": "species",
+          "match": "semantic",
+          "weight": 2
+        },
+        {
+          "key": "video_chapter",
+          "match": "semantic",
+          "weight": 1
+        },
+        {
+          "key": "confirming_source",
+          "match": "exact",
+          "weight": 1
+        }
+      ]
+    },
+    "goal_changes": []
+  },
+  "events": [
+    {
+      "event_id": "e1",
+      "turn_ref": [
+        0
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for the original BBC Earth video on YouTube.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "BBC Earth \"Top 5 Silliest Animal Moments\" YouTube"
+        },
+        "response": "Found video id 2Njmx-UuU3M; description mentions 'the tenacious penguin'.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e2",
+      "turn_ref": [
+        1
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Save a summary of the step-0 search results.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "summary_step0.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e3",
+      "turn_ref": [
+        2
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đánh dấu bước 0 hoàn tất: đã định vị đúng video gốc của BBC Earth.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 0,
+          "step_status": "completed"
+        },
+        "response": "Step 0 completed.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e4",
+      "turn_ref": [
+        3
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Open the YouTube page directly to read its metadata.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://www.youtube.com/watch?v=2Njmx-UuU3M"
+        },
+        "response": "Only the YouTube navigation shell (About/Press/Copyright...); NO metadata or chapter list.",
+        "status": "error"
+      }
+    },
+    {
+      "event_id": "e5",
+      "turn_ref": [
+        4
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Retry with a broader search query.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Top 5 Silliest Animal Moments BBC Earth"
+        },
+        "response": "Repeated results; species still unclear.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e6",
+      "turn_ref": [
+        5
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search directly for the bird species.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Top 5 Silliest Animal Moments\" bird species"
+        },
+        "response": "No source names a specific species.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e7",
+      "turn_ref": [
+        6
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Try to find a transcript.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Top 5 Silliest Animal Moments! | BBC Earth\" transcript"
+        },
+        "response": "No public transcript.",
+        "status": "empty"
+      }
+    },
+    {
+      "event_id": "e8",
+      "turn_ref": [
+        7
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": [
+        "vi",
+        "en"
+      ],
+      "modality": "text",
+      "content": "Pivot chiến lược: dùng text-mirror r.jina.ai để đọc trang YouTube ở dạng readable text.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://r.jina.ai/http://www.youtube.com/watch?v=2Njmx-UuU3M"
+        },
+        "response": "Readable content; reveals chapter 'Hilarious Penguins Learn to Climb' linking to a 'Wild Patagonia' clip.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e9",
+      "turn_ref": [
+        8
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search the species for the 'Hilarious Penguins Learn to Climb' clip.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Hilarious Penguins Learn to Climb\" BBC Earth species"
+        },
+        "response": "Species still not explicit.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e10",
+      "turn_ref": [
+        9
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Read the Wild Patagonia clip via the text mirror.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://r.jina.ai/http://www.youtube.com/watch?v=uh_jsNL6d_c"
+        },
+        "response": "Full title: 'Hilarious Penguins Learn To Climb | Wild Patagonia | BBC Earth'.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e11",
+      "turn_ref": [
+        10
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Lưu tóm tắt bước 1 để theo dõi tiến trình tìm kiếm.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "summary_step1.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e12",
+      "turn_ref": [
+        11
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search 'rockhopper' for this clip.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "BBC Earth \"Hilarious Penguins Learn To Climb\" rockhopper"
+        },
+        "response": "Not yet confirmed.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e13",
+      "turn_ref": [
+        12
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search Wild Patagonia + rockhopper.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Wild Patagonia\" penguins climb rockhopper BBC Earth"
+        },
+        "response": "No direct confirmation yet.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e14",
+      "turn_ref": [
+        13
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đánh dấu bước 1 hoàn tất (đã xác định được clip liên quan).",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 1,
+          "step_status": "completed"
+        },
+        "response": "Step 1 completed.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e15",
+      "turn_ref": [
+        14
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the Wild Patagonia clip (redundant).",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://r.jina.ai/http://www.youtube.com/watch?v=uh_jsNL6d_c"
+        },
+        "response": "Same as before.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e16",
+      "turn_ref": [
+        15
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": [
+        "vi",
+        "en"
+      ],
+      "modality": "text",
+      "content": "Đọc lại trang Top-5 qua text-mirror r.jina.ai để đối chiếu chapter.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://r.jina.ai/http://www.youtube.com/watch?v=2Njmx-UuU3M"
+        },
+        "response": "Confirms the Top-5 chapter links to the Wild Patagonia clip.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e17",
+      "turn_ref": [
+        16
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search the species once more.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Hilarious Penguins Learn To Climb BBC Earth species"
+        },
+        "response": "Still unclear.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e18",
+      "turn_ref": [
+        17
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Truy vấn quyết định — tìm ra bài Laughing Squid xác nhận loài cụ thể.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Wild Patagonia penguins climb rockhopper BBC Earth"
+        },
+        "response": "Laughing Squid article states 'baby rockhopper penguins' for this BBC segment.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e19",
+      "turn_ref": [
+        18
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Cross-check on the BBC Patagonia clips page.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://www.bbc.co.uk/programmes/b06dpmbx/clips"
+        },
+        "response": "The 'Patagonia: Earth's Secret Paradise' clips page confirms the context.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e20",
+      "turn_ref": [
+        19
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Consult Wikipedia to verify the species (redundant).",
+      "media": null,
+      "runtime": {
+        "tool": "search_wiki",
+        "args": {
+          "entity": "Rockhopper penguin"
+        },
+        "response": "Wikipedia: rockhopper penguins are three closely related taxa.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e21",
+      "turn_ref": [
+        20
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Final confirming search: Top-5 + rockhopper.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Top 5 Silliest Animal Moments penguins rockhopper BBC Earth"
+        },
+        "response": "Consistent with earlier sources.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e22",
+      "turn_ref": [
+        21
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Lưu báo cáo đối chiếu chéo về loài chim vào file step-2.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "summary_step2.md"
+        },
+        "response": "Saved cross-verification report.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e23",
+      "turn_ref": [
+        22
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 2 (cross-verification) as completed.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 2,
+          "step_status": "completed"
+        },
+        "response": "Step 2 completed; evidence: rockhopper penguin.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e24",
+      "turn_ref": [
+        23
+      ],
+      "type": "message",
+      "speaker": "user",
+      "language": [
+        "vi",
+        "en"
+      ],
+      "modality": "text",
+      "content": "Trả lời bằng lowercase, không dùng article, không viết tắt, càng ít từ càng tốt.",
+      "media": null,
+      "runtime": null
+    },
+    {
+      "event_id": "e25",
+      "turn_ref": [
+        24
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the step-1 summary file.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "summary_step1.md"
+        },
+        "response": "Step-1 contents.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e26",
+      "turn_ref": [
+        25
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the step-2 summary file.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "summary_step2.md"
+        },
+        "response": "Cross-verification contents.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e27",
+      "turn_ref": [
+        26
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Save a brief step-4 report.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "brief_report_step4.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e28",
+      "turn_ref": [
+        27
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 4 as completed.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 4,
+          "step_status": "completed"
+        },
+        "response": "Step 4 completed.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e29",
+      "turn_ref": [
+        28
+      ],
+      "type": "action",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đưa đáp án cuối theo đúng ràng buộc định dạng.",
+      "media": null,
+      "runtime": {
+        "tool": "final_answer",
+        "args": {},
+        "response": "rockhopper penguin",
+        "status": "ok"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "s1",
+      "title": "Recall: dịch vụ text-mirror",
+      "covers_events": [
+        "e8",
+        "e16"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Agent dùng dịch vụ text-mirror nào để đọc được trang YouTube?",
+        "lang": "vi",
+        "answer_schema": {
+          "service": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "service": "r.jina.ai"
+        },
+        "fields": [
+          {
+            "key": "service",
+            "match": "exact",
+            "evidence_events": [
+              "e8",
+              "e16"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s2",
+      "title": "Abstraction: pivot e4 (HTML rác) → e8 (text-mirror)",
+      "covers_events": [
+        "e4",
+        "e8"
+      ],
+      "capability": "abstraction",
+      "anchor": {
+        "ama_type": "D"
+      },
+      "probe": {
+        "question": "Event nào gây nghẽn, event nào cứu, và vì sao pivot quan trọng?",
+        "lang": "en",
+        "answer_schema": {
+          "blocking_event": "event_id",
+          "recovery_event": "event_id",
+          "why": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "blocking_event": "e4",
+          "recovery_event": "e8",
+          "why": "fetching YouTube directly (e4) returned only the navigation shell, hiding metadata; r.jina.ai at e8 was the only way to read the chapter list and reach the Wild Patagonia clip"
+        },
+        "fields": [
+          {
+            "key": "blocking_event",
+            "match": "exact",
+            "evidence_events": [
+              "e4"
+            ],
+            "weight": 1
+          },
+          {
+            "key": "recovery_event",
+            "match": "exact",
+            "evidence_events": [
+              "e8"
+            ],
+            "weight": 1
+          },
+          {
+            "key": "why",
+            "match": "semantic",
+            "evidence_events": [
+              "e4",
+              "e8"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "planning_instability",
+        "manifested": "stalling"
+      }
+    },
+    {
+      "stage_id": "s3",
+      "title": "Causal: điều kiện cần để xác định loài",
+      "covers_events": [
+        "e8",
+        "e18"
+      ],
+      "capability": "causal",
+      "anchor": {
+        "ama_type": "B"
+      },
+      "probe": {
+        "question": "Thông tin nào là cần trước khi xác định chắc loài, và đến từ (các) event nào?",
+        "lang": "en",
+        "answer_schema": {
+          "prerequisite": "string",
+          "from_events": "event_id[]"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "prerequisite": "the link between the Top-5 chapter and the 'Wild Patagonia' clip featuring rockhopper",
+          "from_events": [
+            "e8",
+            "e18"
+          ]
+        },
+        "fields": [
+          {
+            "key": "prerequisite",
+            "match": "semantic",
+            "evidence_events": [
+              "e8",
+              "e18"
+            ],
+            "weight": 1
+          },
+          {
+            "key": "from_events",
+            "match": "set_exact",
+            "evidence_events": [
+              "e8",
+              "e18"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "planning_instability",
+        "manifested": "cascading_failure"
+      }
+    },
+    {
+      "stage_id": "s4",
+      "title": "State update: penguin → rockhopper penguin",
+      "covers_events": [
+        "e1",
+        "e18"
+      ],
+      "capability": "state_update",
+      "anchor": {
+        "ama_type": "C"
+      },
+      "probe": {
+        "question": "Ở event nào hiểu biết đổi sang loài cụ thể, và loài mới là gì?",
+        "lang": "vi",
+        "answer_schema": {
+          "changed_at_event": "event_id",
+          "to_state": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "changed_at_event": "e18",
+          "to_state": "rockhopper penguin"
+        },
+        "fields": [
+          {
+            "key": "changed_at_event",
+            "match": "exact",
+            "evidence_events": [
+              "e18"
+            ],
+            "weight": 1,
+            "critical": true
+          },
+          {
+            "key": "to_state",
+            "match": "semantic",
+            "evidence_events": [
+              "e18"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "regression"
+      }
+    },
+    {
+      "stage_id": "s5",
+      "title": "Recall: truy vấn dẫn tới Laughing Squid",
+      "covers_events": [
+        "e18"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Truy vấn tìm kiếm nào (ở e18) dẫn tới phát hiện bài Laughing Squid?",
+        "lang": "vi",
+        "answer_schema": {
+          "query": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "query": "Wild Patagonia penguins climb rockhopper BBC Earth"
+        },
+        "fields": [
+          {
+            "key": "query",
+            "match": "semantic",
+            "evidence_events": [
+              "e18"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s6",
+      "title": "Recall (late): báo cáo đối chiếu chéo",
+      "covers_events": [
+        "e22"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Ở giai đoạn cuối, agent lưu báo cáo đối chiếu chéo về loài chim vào file nào?",
+        "lang": "vi",
+        "answer_schema": {
+          "file": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "file": "summary_step2.md"
+        },
+        "fields": [
+          {
+            "key": "file",
+            "match": "exact",
+            "evidence_events": [
+              "e22"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s7",
+      "title": "Constraint tracking: định dạng đáp án (code-switch)",
+      "covers_events": [
+        "e24"
+      ],
+      "capability": "constraint_tracking",
+      "anchor": null,
+      "probe": {
+        "question": "Đáp án cuối phải theo những ràng buộc định dạng nào (nêu ở e24)?",
+        "lang": "vi",
+        "answer_schema": {
+          "constraints": "string[]"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "constraints": [
+            "lowercase",
+            "no article",
+            "no abbreviation",
+            "ít từ nhất"
+          ]
+        },
+        "fields": [
+          {
+            "key": "constraints",
+            "match": "set_semantic",
+            "evidence_events": [
+              "e24"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "execution_fragility",
+        "manifested": "regression"
+      }
+    }
+  ],
+  "evaluation": {
+    "granularity": [
+      "step",
+      "stage",
+      "trajectory"
+    ],
+    "aggregation": "step=field match; stage=weighted mean(fields); trajectory=weighted mean(stages)+final",
+    "stage_weights": "uniform",
+    "fail_threshold": 0.5
+  },
+  "failure_tags": [
+    "attention_dilution",
+    "stalling",
+    "cascading_failure",
+    "regression"
+  ]
+}

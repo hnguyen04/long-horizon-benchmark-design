@@ -1,0 +1,633 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lhb/case.schema.json",
+  "title": "Long-Horizon Benchmark — Test Case",
+  "description": "Schema cho 1 test case đánh giá agent memory + long-horizon consistency. Xem prompts/ để biết cách convert.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "case_id",
+    "source",
+    "meta",
+    "task",
+    "events",
+    "stages",
+    "evaluation",
+    "failure_tags"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "language": {
+      "description": "Mã ISO 639-1, hoặc list mã nếu event code-switch (vd ['vi','en']).",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z]{2}$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+          },
+          "minItems": 2
+        }
+      ]
+    },
+    "match": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "contains",
+        "semantic",
+        "set_exact",
+        "set_contains",
+        "set_semantic"
+      ],
+      "description": "exact=chuỗi đơn khớp ĐÚNG (id/định dạng bắt buộc) · contains=chuỗi đơn, gold là keyword chỉ cần XUẤT HIỆN trong câu trả lời · semantic=văn bản đơn khớp ngữ nghĩa (LLM-judge) · set_exact=list, phần tử khớp ĐÚNG (id/enum/tên riêng chuẩn) · set_contains=list, mỗi keyword gold chỉ cần xuất hiện trong câu trả lời · set_semantic=list, phần tử khớp NGỮ NGHĨA (LLM-judge)"
+    },
+    "capability": {
+      "type": "string",
+      "enum": [
+        "recall",
+        "causal",
+        "state_update",
+        "abstraction",
+        "constraint_tracking"
+      ]
+    },
+    "root_cause": {
+      "type": "string",
+      "enum": [
+        "memory_degradation",
+        "planning_instability",
+        "execution_fragility"
+      ]
+    },
+    "manifested": {
+      "type": "string",
+      "enum": [
+        "stalling",
+        "regression",
+        "cascading_failure",
+        "attention_dilution"
+      ]
+    },
+    "field_spec": {
+      "type": "object",
+      "required": [
+        "key",
+        "match",
+        "evidence_events"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Tên field trong ground_truth.answer được chấm"
+        },
+        "match": {
+          "$ref": "#/$defs/match"
+        },
+        "evidence_events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tập con covers_events chứa bằng chứng cho field này"
+        },
+        "weight": {
+          "type": "number",
+          "default": 1
+        },
+        "critical": {
+          "type": "boolean",
+          "default": false,
+          "description": "Field cốt tử: sai → stage auto-fail"
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "(optional, chỉ dùng khi match=contains/set_contains) các keyword BẮT BUỘC phải xuất hiện trong câu trả lời; mặc định = [giá trị gold]. Chấm graded = |kw có|/|kw cần|."
+        }
+      }
+    },
+    "final_field_spec": {
+      "type": "object",
+      "description": "Field spec cho đáp án cuối (trajectory-level) — KHÔNG cần evidence_events vì không localize theo event.",
+      "required": [
+        "key",
+        "match"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "match": {
+          "$ref": "#/$defs/match"
+        },
+        "weight": {
+          "type": "number",
+          "default": 1
+        },
+        "critical": {
+          "type": "boolean",
+          "default": false
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "(optional, chỉ dùng khi match=contains/set_contains) các keyword BẮT BUỘC phải xuất hiện trong câu trả lời; mặc định = [giá trị gold]. Chấm graded = |kw có|/|kw cần|."
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^case-[0-9]{3}$",
+      "description": "case-NNN (increment). Xuất xứ nằm ở source.benchmark + source.orig_id"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "benchmark",
+        "orig_id",
+        "license"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "benchmark": {
+          "type": "string",
+          "enum": [
+            "AMA-Bench",
+            "LongMemEval",
+            "LoCoMo"
+          ]
+        },
+        "orig_id": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "license": {
+          "type": "string",
+          "enum": [
+            "MIT",
+            "CC BY-NC 4.0"
+          ]
+        }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "capabilities",
+        "languages",
+        "modalities",
+        "horizon"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orig_task_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capability"
+          },
+          "minItems": 1
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+          },
+          "minItems": 1
+        },
+        "modalities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image"
+            ]
+          },
+          "minItems": 1
+        },
+        "horizon": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Số event = độ dài stream (≈ số turn gốc)"
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "goal",
+        "output_spec",
+        "final_answer",
+        "goal_changes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "goal": {
+          "type": "object",
+          "required": [
+            "text",
+            "lang"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "ĐỀ BÀI agent nhận (câu hỏi hoặc mệnh lệnh). KHÔNG phải đáp án"
+            },
+            "lang": {
+              "type": "string",
+              "pattern": "^[a-z]{2}$"
+            }
+          }
+        },
+        "output_spec": {
+          "type": "object",
+          "required": [
+            "format",
+            "answer_schema"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "format": {
+              "type": "string",
+              "enum": [
+                "json"
+              ]
+            },
+            "answer_schema": {
+              "type": "object",
+              "description": "Hình JSON ép cho đáp án cuối (key→type)"
+            },
+            "constraints": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "final_answer": {
+          "type": "object",
+          "required": [
+            "answer",
+            "fields"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "answer": {
+              "type": "object",
+              "description": "Đáp án cuối đúng dạng JSON"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/final_field_spec"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        "goal_changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "at_event",
+              "new_text",
+              "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "at_event": {
+                "type": "string"
+              },
+              "new_text": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "turn_ref",
+          "type",
+          "speaker",
+          "language",
+          "modality",
+          "content",
+          "media",
+          "runtime"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^e[0-9]+$"
+          },
+          "turn_ref": {
+            "type": "array",
+            "description": "Map về turn/dia_id gốc"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "message",
+              "document",
+              "image",
+              "api",
+              "action",
+              "tool_result"
+            ]
+          },
+          "speaker": {
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/$defs/language"
+          },
+          "modality": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "media": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "asset_path"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "asset_path": {
+                    "type": "string"
+                  },
+                  "caption": {
+                    "type": "string"
+                  },
+                  "source_url": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "runtime": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "tool",
+                  "response",
+                  "status"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "tool": {
+                    "type": "string"
+                  },
+                  "args": {
+                    "type": "object"
+                  },
+                  "response": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ok",
+                      "error",
+                      "empty"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "stage_id",
+          "title",
+          "covers_events",
+          "capability",
+          "anchor",
+          "probe",
+          "ground_truth",
+          "failure_if_wrong"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "stage_id": {
+            "type": "string",
+            "pattern": "^s[0-9]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "covers_events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "capability": {
+            "$ref": "#/$defs/capability"
+          },
+          "anchor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "ama_type"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ama_type": {
+                    "type": "string",
+                    "enum": [
+                      "A",
+                      "B",
+                      "C",
+                      "D"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "probe": {
+            "type": "object",
+            "required": [
+              "question",
+              "lang",
+              "answer_schema"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "lang": {
+                "type": "string",
+                "pattern": "^[a-z]{2}$"
+              },
+              "answer_schema": {
+                "type": "object"
+              }
+            }
+          },
+          "ground_truth": {
+            "type": "object",
+            "required": [
+              "answer",
+              "fields"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "answer": {
+                "type": "object"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/field_spec"
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "fail_threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "failure_if_wrong": {
+            "type": "object",
+            "required": [
+              "root_cause",
+              "manifested"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "root_cause": {
+                "$ref": "#/$defs/root_cause"
+              },
+              "manifested": {
+                "$ref": "#/$defs/manifested"
+              }
+            }
+          }
+        }
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "required": [
+        "granularity",
+        "aggregation",
+        "stage_weights",
+        "fail_threshold"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "granularity": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "step",
+              "stage",
+              "trajectory"
+            ]
+          }
+        },
+        "aggregation": {
+          "type": "string"
+        },
+        "stage_weights": {
+          "type": [
+            "string",
+            "object"
+          ]
+        },
+        "fail_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        }
+      }
+    },
+    "failure_tags": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/manifested"
+      }
+    }
+  }
+}

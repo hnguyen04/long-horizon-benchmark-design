@@ -1,0 +1,22 @@
+jsonschema>=4.0
+requests>=2.28
+pillow>=10.0
+
+
+google-genai        # gọi Gemini (subject + embeddings + judge tạm thời)
+python-dotenv       # đọc file .env (chứa API key) vào biến môi trường
+pyyaml              # đọc config.yaml
+rich                # in console đẹp để "xem agent đang chạy"
+tenacity            # tự thử lại khi gặp lỗi 429/5xx (không bắt buộc — code có vòng lặp retry tay)
+
+numpy               # cosine similarity cho retrieval (D2)
+pandas              # xuất scores.csv (D3)
+pyarrow             # ghi parquet khi publish HuggingFace (D3)
+matplotlib          # vẽ figure (D3)
+tqdm                # thanh tiến trình
+langfuse            # observability cloud (tùy chọn — trace.py tự no-op nếu thiếu key)
+
+# openai            # bật khi thêm GPT-4o-mini / Qwen (OpenRouter) — cùng 1 client
+# datasets          # bật khi publish HuggingFace dataset
+streamlit
+openai

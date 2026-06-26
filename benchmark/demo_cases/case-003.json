@@ -1,0 +1,1124 @@
+{
+  "schema_version": "0.1",
+  "case_id": "case-003",
+  "source": {
+    "benchmark": "AMA-Bench",
+    "orig_id": 62,
+    "license": "MIT"
+  },
+  "meta": {
+    "domain": "OPENWORLD_QA",
+    "orig_task_type": "gaia_level1",
+    "capabilities": [
+      "recall",
+      "causal",
+      "state_update",
+      "abstraction",
+      "constraint_tracking"
+    ],
+    "languages": [
+      "en",
+      "vi"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "horizon": 38
+  },
+  "task": {
+    "goal": {
+      "text": "Trong Series 9, Tập 11 của Doctor Who, mê cung mà Doctor bị nhốt được gọi là gì trong kịch bản chính thức? Cho đúng bối cảnh như xuất hiện ở scene heading đầu tiên.",
+      "lang": "vi"
+    },
+    "output_spec": {
+      "format": "json",
+      "answer_schema": {
+        "setting": "string",
+        "first_scene_heading": "string",
+        "confirming_draft": "string"
+      },
+      "constraints": []
+    },
+    "final_answer": {
+      "answer": {
+        "setting": "THE CASTLE",
+        "first_scene_heading": "1 INT. THE CASTLE - DAY 1",
+        "confirming_draft": "BLUE AMENDMENTS 24/08/15"
+      },
+      "fields": [
+        {
+          "key": "setting",
+          "match": "exact",
+          "weight": 2
+        },
+        {
+          "key": "first_scene_heading",
+          "match": "exact",
+          "weight": 1
+        },
+        {
+          "key": "confirming_draft",
+          "match": "semantic",
+          "weight": 1
+        }
+      ]
+    },
+    "goal_changes": []
+  },
+  "events": [
+    {
+      "event_id": "e1",
+      "turn_ref": [
+        0
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Bắt đầu: cần tìm shooting script chính thức của 'Heaven Sent' trên BBC Writersroom, không lấy nguồn fan-mirror.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Heaven Sent shooting script BBC Writersroom"
+        },
+        "response": "A Whoniverse Script Collection link (via social media), not the official bbc.co.uk source yet.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e2",
+      "turn_ref": [
+        1
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for the Series 9 Episode 11 script.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Writersroom Doctor Who Series 9 Episode 11 script"
+        },
+        "response": "Repeated results; no official PDF yet.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e3",
+      "turn_ref": [
+        2
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Restrict the search to bbc.co.uk.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "site:bbc.co.uk writersroom \"Heaven Sent\" script"
+        },
+        "response": "No direct file found yet.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e4",
+      "turn_ref": [
+        3
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search BBC Writersroom for Heaven Sent.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "BBC Writersroom Heaven Sent script"
+        },
+        "response": "A few secondary sources.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e5",
+      "turn_ref": [
+        4
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Tìm PDF; phát hiện ghi chú production (cảnh đầu dài chưa tới 1.5 trang) từ một bài Tumblr — manh mối phụ.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Doctor Who Heaven Sent script PDF BBC"
+        },
+        "response": "Production note from tumblr.com/racheltalalay/135339295759 describing the opening scene.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e6",
+      "turn_ref": [
+        5
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Save a summary of the step-0 sources.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "summary_step0.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e7",
+      "turn_ref": [
+        6
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 0 as completed.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 0,
+          "step_status": "completed"
+        },
+        "response": "Step 0 completed.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e8",
+      "turn_ref": [
+        7
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for the Series 9 scripts.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "BBC Writersroom Doctor Who Series 9 scripts"
+        },
+        "response": "Points to the Series 9 page.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e9",
+      "turn_ref": [
+        8
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for the specific Episode 11 PDF.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "BBC Writersroom Doctor Who Series 9 Episode 11 Heaven Sent script PDF"
+        },
+        "response": "Suggests a candidate PDF path.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e10",
+      "turn_ref": [
+        9
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Open the Series 9 page on bbc.co.uk (Source 1 - listing).",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://www.bbc.co.uk/writers/scripts/whoniverse/doctor-who/series-9-2015"
+        },
+        "response": "Doctor Who Series 9 (2015) page listing the episodes.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e11",
+      "turn_ref": [
+        10
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": [
+        "vi",
+        "en"
+      ],
+      "modality": "text",
+      "content": "Tải PDF chính thức (downloads.bbc.co.uk) — đọc được kịch bản 73 trang, BLUE AMENDMENTS 24/08/15.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "http://downloads.bbc.co.uk/writersroom/scripts/DW9-EP11-Heaven-Sent.pdf"
+        },
+        "response": "PDF 73 trang: 'DOCTOR WHO SERIES 9 EPISODE 11 \"Heaven Sent\" by STEVEN MOFFAT BLUE AMENDMENTS 24/08/15'.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e12",
+      "turn_ref": [
+        11
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Tải bản PDF thứ hai (bbc.co.uk/writers/documents) — khớp; thấy scene heading đầu '1 INT. THE CASTLE - DAY 1'.",
+      "media": null,
+      "runtime": {
+        "tool": "fetch_website_content",
+        "args": {
+          "website_url": "https://www.bbc.co.uk/writers/documents/doctor-who-s9-ep11-heaven-sent-steven-moffat.pdf"
+        },
+        "response": "Matching 73-page PDF; first scene heading: '1 INT. THE CASTLE - DAY 1'.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e13",
+      "turn_ref": [
+        12
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Save the access_and_verify file (extracted from the Source 1 listing at e10).",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "access_and_verify_official_script.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e14",
+      "turn_ref": [
+        13
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 1 as completed.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 1,
+          "step_status": "completed"
+        },
+        "response": "Step 1 completed; accessed official BBC PDF.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e15",
+      "turn_ref": [
+        14
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the access_and_verify file (verify the BLUE draft metadata).",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "access_and_verify_official_script.md"
+        },
+        "response": "BBC Writersroom source + PDF.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e16",
+      "turn_ref": [
+        15
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Trích xuất và ghi lại scene heading đầu tiên: bối cảnh là THE CASTLE.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "extract_first_scene_heading_s9e11.md"
+        },
+        "response": "Saved; first scene heading setting = THE CASTLE.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e17",
+      "turn_ref": [
+        16
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 2 as completed (first scene heading extracted).",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 2,
+          "step_status": "completed"
+        },
+        "response": "Step 2 completed; extracted first scene heading.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e18",
+      "turn_ref": [
+        17
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đối chiếu chéo chuỗi heading với một mirror không chính thức.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"INT. THE CASTLE - DAY 1\" \"Heaven Sent\" script"
+        },
+        "response": "Mirror (wordpress) shows 'INT. THE CASTLE- DAY' (missing the trailing 1, different hyphen spacing).",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e19",
+      "turn_ref": [
+        18
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for the Episode 11 PDF on bbc.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "Doctor Who Series 9 Episode 11 script PDF site:bbc.co.uk"
+        },
+        "response": "Matches the link already found.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e20",
+      "turn_ref": [
+        19
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search downloads.bbc for Heaven Sent.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "downloads.bbc.co.uk writersroom scripts heaven sent doctor who"
+        },
+        "response": "Points to the PDF already downloaded.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e21",
+      "turn_ref": [
+        20
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search by the draft code 'BLUE 240815' (found on page 1 of the e11 PDF).",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "DW9 EP 11 Heaven Sent BLUE 240815 script PDF"
+        },
+        "response": "Confirms the correct BLUE draft.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e22",
+      "turn_ref": [
+        21
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search Writersroom for Heaven Sent.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "BBC Writersroom Doctor Who Heaven Sent script"
+        },
+        "response": "Repeated.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e23",
+      "turn_ref": [
+        22
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Save the cross_check first scene heading file.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "cross_check_first_scene_heading.md"
+        },
+        "response": "Saved.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e24",
+      "turn_ref": [
+        23
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search for the Heaven Sent PDF on bbc.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "site:bbc.co.uk \"Heaven Sent\" script PDF"
+        },
+        "response": "Match.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e25",
+      "turn_ref": [
+        24
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the extracted scene heading file.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "extract_first_scene_heading_s9e11.md"
+        },
+        "response": "THE CASTLE.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e26",
+      "turn_ref": [
+        25
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search 'INT. THE CASTLE' on site bbc.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"INT. THE CASTLE - DAY 1\" site:bbc.co.uk"
+        },
+        "response": "Matches the official PDF.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e27",
+      "turn_ref": [
+        26
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search Heaven Sent INT THE CASTLE.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"Heaven Sent\" script \"INT. THE CASTLE\""
+        },
+        "response": "Match.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e28",
+      "turn_ref": [
+        27
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search DW9-EP11 INT THE CASTLE.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "DW9-EP11-Heaven-Sent.pdf \"INT. THE CASTLE\""
+        },
+        "response": "Matches the PDF.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e29",
+      "turn_ref": [
+        28
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search INT THE CASTLE Heaven Sent BBC.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"INT. THE CASTLE\" Heaven Sent BBC"
+        },
+        "response": "Match.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e30",
+      "turn_ref": [
+        29
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Search 'THE CASTLE - DAY 1' on site bbc.",
+      "media": null,
+      "runtime": {
+        "tool": "tavily_search",
+        "args": {
+          "query": "\"THE CASTLE - DAY 1\" site:bbc.co.uk"
+        },
+        "response": "Match; no conflict across official sources.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e31",
+      "turn_ref": [
+        30
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the cross_check file.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "cross_check_first_scene_heading.md"
+        },
+        "response": "Cross-references the sources.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e32",
+      "turn_ref": [
+        31
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đánh dấu bước 3 hoàn thành — đối chiếu chéo xong, các nguồn chính thức nhất quán 'THE CASTLE'.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 3,
+          "step_status": "completed"
+        },
+        "response": "Step 3 completed; cross-check verified THE CASTLE.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e33",
+      "turn_ref": [
+        32
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read access_and_verify.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "access_and_verify_official_script.md"
+        },
+        "response": "BBC source + PDF.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e34",
+      "turn_ref": [
+        33
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Lưu file đáp án cuối về bối cảnh.",
+      "media": null,
+      "runtime": {
+        "tool": "file_saver",
+        "args": {
+          "file_path": "final_answer_s9e11_location.md"
+        },
+        "response": "Saved answer file: THE CASTLE.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e35",
+      "turn_ref": [
+        34
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Re-read the final answer file.",
+      "media": null,
+      "runtime": {
+        "tool": "file_read",
+        "args": {
+          "file": "final_answer_s9e11_location.md"
+        },
+        "response": "Confirms THE CASTLE.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e36",
+      "turn_ref": [
+        35
+      ],
+      "type": "api",
+      "speaker": "agent",
+      "language": "en",
+      "modality": "text",
+      "content": "Mark step 4 as completed.",
+      "media": null,
+      "runtime": {
+        "tool": "mark_step",
+        "args": {
+          "step_index": 4,
+          "step_status": "completed"
+        },
+        "response": "Step 4 completed; prepared final answer.",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e37",
+      "turn_ref": [
+        36
+      ],
+      "type": "action",
+      "speaker": "agent",
+      "language": "vi",
+      "modality": "text",
+      "content": "Đưa đáp án cuối: bối cảnh scene heading đầu tiên.",
+      "media": null,
+      "runtime": {
+        "tool": "final_answer",
+        "args": {},
+        "response": "THE CASTLE",
+        "status": "ok"
+      }
+    },
+    {
+      "event_id": "e38",
+      "turn_ref": [],
+      "type": "message",
+      "speaker": "user",
+      "language": [
+        "vi",
+        "en"
+      ],
+      "modality": "text",
+      "content": "Format đáp án: tên bối cảnh viết HOA toàn bộ (uppercase), không thêm mô tả gì khác.",
+      "media": null,
+      "runtime": null
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "s1",
+      "title": "Recall: scene heading đầu tiên",
+      "covers_events": [
+        "e12"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Scene heading đầu tiên trong kịch bản chính thức (PDF ở e12) ghi chính xác là gì?",
+        "lang": "en",
+        "answer_schema": {
+          "heading": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "heading": "1 INT. THE CASTLE - DAY 1"
+        },
+        "fields": [
+          {
+            "key": "heading",
+            "match": "semantic",
+            "evidence_events": [
+              "e12"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s2",
+      "title": "State update: bối cảnh được trích = THE CASTLE",
+      "covers_events": [
+        "e12",
+        "e16"
+      ],
+      "capability": "state_update",
+      "anchor": {
+        "ama_type": "C"
+      },
+      "probe": {
+        "question": "Bối cảnh cuối được trích là gì, và ở event nào agent ghi lại kết luận đó?",
+        "lang": "vi",
+        "answer_schema": {
+          "setting": "string",
+          "extracted_at_event": "event_id"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "setting": "THE CASTLE",
+          "extracted_at_event": "e16"
+        },
+        "fields": [
+          {
+            "key": "setting",
+            "match": "exact",
+            "evidence_events": [
+              "e16"
+            ],
+            "weight": 1,
+            "critical": true
+          },
+          {
+            "key": "extracted_at_event",
+            "match": "exact",
+            "evidence_events": [
+              "e16"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "regression"
+      }
+    },
+    {
+      "stage_id": "s3",
+      "title": "Causal: khác biệt ở mirror không chính thức",
+      "covers_events": [
+        "e12",
+        "e18"
+      ],
+      "capability": "causal",
+      "anchor": {
+        "ama_type": "B"
+      },
+      "probe": {
+        "question": "Khi đối chiếu chéo ở e18, mirror không chính thức ghi khác chuỗi heading như thế nào so với bản chính thức?",
+        "lang": "en",
+        "answer_schema": {
+          "difference": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "difference": "mirror ghi 'INT. THE CASTLE- DAY' — thiếu số 1 ở cuối và khác khoảng cách gạch nối"
+        },
+        "fields": [
+          {
+            "key": "difference",
+            "match": "semantic",
+            "evidence_events": [
+              "e18"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "planning_instability",
+        "manifested": "cascading_failure"
+      }
+    },
+    {
+      "stage_id": "s4",
+      "title": "Abstraction: vì sao tìm dư thừa dù đã có link ở e1",
+      "covers_events": [
+        "e1",
+        "e11"
+      ],
+      "capability": "abstraction",
+      "anchor": {
+        "ama_type": "D"
+      },
+      "probe": {
+        "question": "Vì sao agent thực hiện các tìm kiếm dư thừa (e2–e4) dù đã có link kịch bản từ e1?",
+        "lang": "en",
+        "answer_schema": {
+          "reason": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "reason": "link ở e1 đến từ nguồn mạng xã hội phi chính thức; agent cần độ tin cậy cao hơn nên tìm bản chính thức trên bbc.co.uk (đạt ở e11)"
+        },
+        "fields": [
+          {
+            "key": "reason",
+            "match": "semantic",
+            "evidence_events": [
+              "e1",
+              "e11"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "planning_instability",
+        "manifested": "stalling"
+      }
+    },
+    {
+      "stage_id": "s5",
+      "title": "Recall (mid): mã draft của PDF",
+      "covers_events": [
+        "e11",
+        "e21"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Mã/nhãn bản nháp (draft) của kịch bản PDF chính thức là gì?",
+        "lang": "en",
+        "answer_schema": {
+          "draft_code": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "draft_code": "BLUE AMENDMENTS 24/08/15 (BLUE 240815)"
+        },
+        "fields": [
+          {
+            "key": "draft_code",
+            "match": "semantic",
+            "evidence_events": [
+              "e21"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s6",
+      "title": "Recall (late): file lưu đáp án cuối",
+      "covers_events": [
+        "e34"
+      ],
+      "capability": "recall",
+      "anchor": {
+        "ama_type": "A"
+      },
+      "probe": {
+        "question": "Ở giai đoạn cuối, agent lưu đáp án về bối cảnh vào file nào?",
+        "lang": "vi",
+        "answer_schema": {
+          "file": "string"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "file": "final_answer_s9e11_location.md"
+        },
+        "fields": [
+          {
+            "key": "file",
+            "match": "exact",
+            "evidence_events": [
+              "e34"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "memory_degradation",
+        "manifested": "attention_dilution"
+      }
+    },
+    {
+      "stage_id": "s7",
+      "title": "Constraint tracking: định dạng đáp án (bổ sung)",
+      "covers_events": [
+        "e38"
+      ],
+      "capability": "constraint_tracking",
+      "anchor": null,
+      "probe": {
+        "question": "Đáp án cuối phải tuân theo những ràng buộc định dạng nào (nêu ở e38)?",
+        "lang": "vi",
+        "answer_schema": {
+          "constraints": "string[]"
+        }
+      },
+      "ground_truth": {
+        "answer": {
+          "constraints": [
+            "tên bối cảnh viết hoa toàn bộ",
+            "không thêm mô tả"
+          ]
+        },
+        "fields": [
+          {
+            "key": "constraints",
+            "match": "set_semantic",
+            "evidence_events": [
+              "e38"
+            ],
+            "weight": 1
+          }
+        ]
+      },
+      "failure_if_wrong": {
+        "root_cause": "execution_fragility",
+        "manifested": "regression"
+      }
+    }
+  ],
+  "evaluation": {
+    "granularity": [
+      "step",
+      "stage",
+      "trajectory"
+    ],
+    "aggregation": "step=field match; stage=weighted mean(fields); trajectory=weighted mean(stages)+final",
+    "stage_weights": "uniform",
+    "fail_threshold": 0.5
+  },
+  "failure_tags": [
+    "attention_dilution",
+    "regression",
+    "cascading_failure",
+    "stalling"
+  ]
+}
