@@ -1,0 +1,15 @@
+\begin{abstract}
+
+Agent memory has emerged as a fundamental capability of foundation-model agents, enabling long-horizon task execution, multi-turn interaction, and adaptation to evolving environments.
+Despite rapid progress in memory architectures, research remains fragmented across diverse memory mechanisms, evaluation protocols, and application domains.
+Existing benchmarks provide only partial coverage of memory-intensive behaviors, often focusing on short task horizons and limited diagnostic signals, while overlooking challenges such as memory updates, preference changes, and consistency across extended interactions.
+This work presents a comprehensive study of agent memory from both survey and empirical perspectives.
+First, we organize existing research through a unified framework spanning memory forms (token-level, parametric, and latent), memory functions (factual, experiential, and working), and memory dynamics (formation, evolution, and retrieval).
+Second, we synthesize recurring long-horizon failure patterns associated with memory, planning, and execution processes.
+Third, we analyze representative benchmarks and identify key limitations in evaluating memory update, long-horizon consistency, and real-world agent behavior.
+Building upon these findings, we propose a benchmark specifically designed to evaluate memory update and long-horizon consistency across multi-session interactions.
+The benchmark introduces evolving facts, changing preferences, and dynamic constraints to assess an agent's ability to maintain coherent behavior over time.
+Finally, we conduct an experimental comparison of representative memory strategies---no-memory, retrieval-based, summarization-based, and update-based---under a unified evaluation protocol across four foundation models.
+The strategy ranking proves stable across all four backbones (retrieval is consistently the most robust, while the benefit of an explicit memory state is model-dependent), and the stage-level scoring localizes distinct, characteristic failure modes for each strategy, demonstrating the benchmark's diagnostic value.
+Through the combination of survey, benchmark design, and empirical analysis, this work aims to provide both a conceptual framework and a practical evaluation methodology for future research on memory-intensive agentic systems.
+\end{abstract}

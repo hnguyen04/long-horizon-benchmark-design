@@ -1,0 +1,25 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="D2-memory-strategies" id="d2strat">
+    <mxGraphModel dx="1100" dy="700" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="560" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="cap" value="each strategy = a different policy for turning the stream into the bounded context" style="text;html=1;align=center;fontStyle=2;fontColor=#666666;" vertex="1" parent="1"><mxGeometry x="320" y="10" width="520" height="20" as="geometry"/></mxCell>
+        <mxCell id="es" value="&lt;b&gt;Event stream&lt;/b&gt;&#10;e1 e2 … eT (seen so far)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8EEF7;strokeColor=#3B6CB7;" vertex="1" parent="1"><mxGeometry x="40" y="230" width="170" height="110" as="geometry"/></mxCell>
+        <mxCell id="t1" value="&lt;b&gt;No-memory&lt;/b&gt;&#10;recent window of last K = 12 events" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3EA;strokeColor=#3E7D3E;" vertex="1" parent="1"><mxGeometry x="380" y="50" width="320" height="80" as="geometry"/></mxCell>
+        <mxCell id="t2" value="&lt;b&gt;Retrieval&lt;/b&gt;&#10;embed + cosine top-k, k = clamp(0.2H, 4, 10)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3EA;strokeColor=#3E7D3E;" vertex="1" parent="1"><mxGeometry x="380" y="160" width="320" height="80" as="geometry"/></mxCell>
+        <mxCell id="t3" value="&lt;b&gt;Summary&lt;/b&gt;&#10;rolling summary, folded every 6 events" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3EA;strokeColor=#3E7D3E;" vertex="1" parent="1"><mxGeometry x="380" y="270" width="320" height="80" as="geometry"/></mxCell>
+        <mxCell id="t4" value="&lt;b&gt;Update&lt;/b&gt;&#10;structured JSON state, revised on each event" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3EA;strokeColor=#3E7D3E;" vertex="1" parent="1"><mxGeometry x="380" y="380" width="320" height="80" as="geometry"/></mxCell>
+        <mxCell id="sm" value="&lt;b&gt;Subject model&lt;/b&gt;&#10;answers the stage probe from context" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FBF0E1;strokeColor=#C7873B;" vertex="1" parent="1"><mxGeometry x="880" y="225" width="180" height="120" as="geometry"/></mxCell>
+        <mxCell id="e1" style="endArrow=block;html=1;strokeColor=#888888;" edge="1" parent="1" source="es" target="t1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="endArrow=block;html=1;strokeColor=#888888;" edge="1" parent="1" source="es" target="t2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="endArrow=block;html=1;strokeColor=#888888;" edge="1" parent="1" source="es" target="t3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="endArrow=block;html=1;strokeColor=#888888;" edge="1" parent="1" source="es" target="t4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="f1" style="endArrow=block;html=1;strokeColor=#888888;" edge="1" parent="1" source="t1" target="sm"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="f2" style="endArrow=block;html=1;strokeColor=#888888;" edge="1" parent="1" source="t2" target="sm"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="f3" style="endArrow=block;html=1;strokeColor=#888888;" edge="1" parent="1" source="t3" target="sm"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="f4" style="endArrow=block;html=1;strokeColor=#888888;" edge="1" parent="1" source="t4" target="sm"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

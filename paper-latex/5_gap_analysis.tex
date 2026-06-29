@@ -1,0 +1,165 @@
+\section{Benchmark Analysis and Gap Analysis}
+\label{sec:benchmark-gap}
+
+This section addresses Research Questions RQ3 and RQ4: 
+(i) how existing benchmarks evaluate agent memory and long-horizon planning, and 
+(ii) what limitations remain in capturing real-world agentic requirements such as multimodality, multilinguality, and long-horizon interaction.
+
+We analyze 10 representative benchmarks spanning memory-centric, planning-centric, and multimodal evaluation settings, and identify systematic coverage gaps across evaluation dimensions.
+
+\subsection{Benchmark Comparison Dimensions}
+
+We define seven evaluation dimensions to characterize existing benchmarks:
+
+\begin{itemize}
+  \item \textbf{Task horizon}: interaction length and number of required reasoning steps
+  \item \textbf{Memory representation}: whether evaluation targets token-level, parametric, or latent memory mechanisms
+  \item \textbf{Multimodal support}: support for text, image, and code-based inputs
+  \item \textbf{Multilingual support}: evaluation across multiple languages, particularly non-English ones
+  \item \textbf{Runtime realism}: synthetic environments versus native-runtime interaction with real systems and APIs
+  \item \textbf{Evaluation granularity}: coarse-grained success metrics versus step-level trajectory evaluation
+  \item \textbf{Failure diagnosis}: ability to attribute and categorize failure modes such as forgetting, stalling, or regression
+\end{itemize}
+
+Table~\ref{tab:comparison-dimensions} summarizes these dimensions.
+
+\begin{table}[H]
+\centering
+\caption{Benchmark comparison dimensions}
+\begin{tabular}{lll}
+\toprule
+\textbf{Dimension} & \textbf{Description} & \textbf{Importance} \\
+\midrule
+Task Horizon & Length of interaction and reasoning depth & Long-horizon reasoning requires sustained context tracking \\
+Memory Representation & Type of memory mechanism evaluated & Enables comparison across architectural designs \\
+Multimodal Support & Text, image, code, etc. & Reflects real-world input heterogeneity \\
+Multilingual Support & Cross-lingual evaluation capability & Necessary for global deployment scenarios \\
+Runtime Realism & Synthetic vs. real execution environments & Impacts ecological validity of evaluation \\
+Evaluation Granularity & Step-level vs. final outcome metrics & Enables failure localization in trajectories \\
+Failure Diagnosis & Explicit failure mode analysis capability & Essential for interpretability and debugging \\
+\bottomrule
+\end{tabular}
+\label{tab:comparison-dimensions}
+\end{table}
+
+Whereas Table~\ref{tab:comparison-dimensions} defines the seven dimensions, Table~\ref{tab:benchmark-matrix} applies them to ten representative long-horizon and agent-memory benchmarks. This matrix provides the empirical basis for the gap analysis that follows: each column exposes a capability that current benchmarks support unevenly, and no row attains broad coverage across all seven.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Coverage of ten representative long-horizon / agent-memory benchmarks across the seven evaluation dimensions. Hor.~= task horizon; Mem.~= memory-centric; MM~= multimodal; ML~= multilingual; RT~= real (native) runtime; Step~= step/trajectory-level scoring; Fail.~= failure-mode taxonomy. Y~= yes, P~= partial, N~= no.}
+\label{tab:benchmark-matrix}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Benchmark} & \textbf{Hor.} & \textbf{Mem.} & \textbf{MM} & \textbf{ML} & \textbf{RT} & \textbf{Step} & \textbf{Fail.} \\
+\midrule
+AMA-Bench~\cite{ama-bench-2026}            & Long  & Y & N & N & P & N & Y \\
+MemoryAgentBench~\cite{memoryagentbench-2025} & Long  & Y & N & N & N & P & Y \\
+LoCoMo~\cite{locomo-2025}                  & Long  & Y & Y & N & N & N & P \\
+LongCLI-Bench~\cite{longcli-bench-2026}    & Long  & N & N & N & Y & Y & Y \\
+UltraHorizon~\cite{ultrahorizon-2025}      & Ultra & P & N & N & N & N & Y \\
+AgentLAB~\cite{agentlab-2026}              & Long  & N & N & N & N & P & Y \\
+WildClawBench~\cite{wildclaw-bench-2026}   & Long  & N & Y & Y & Y & P & P \\
+HeroBench~\cite{herobench-2025}            & Long  & N & N & N & N & N & Y \\
+AgentBench~\cite{agentbench-2023}          & Med   & N & N & N & P & N & P \\
+DeepPlanning~\cite{deepplanning-2026}      & Long  & N & N & N & N & N & N \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cross-Benchmark Analysis}
+
+Reading Table~\ref{tab:benchmark-matrix} column by column reveals a structured but highly uneven coverage of agentic capabilities. We organize the discussion around the seven dimensions.
+
+\textbf{Memory focus.} Only three benchmarks are genuinely memory-centric: AMA-Bench, which stresses causal retention over arbitrarily long trajectories~\cite{ama-bench-2026}; MemoryAgentBench, which decomposes memory into retrieval, test-time learning, long-range understanding, and conflict resolution~\cite{memoryagentbench-2025}; and LoCoMo, which targets very long-term conversational memory~\cite{locomo-2025}. The remaining benchmarks treat memory only incidentally while focusing on planning, execution, or adversarial robustness.
+
+\textbf{Multimodality.} Visual input is rare. Among long-horizon agent benchmarks, only LoCoMo (conversational images)~\cite{locomo-2025} and WildClawBench (real-world multimodal workflows)~\cite{wildclaw-bench-2026} incorporate images. General multimodal benchmarks such as MMMU~\cite{mmmu-2023}, MMT-Bench~\cite{mmtbench-2024}, and LVLM-eHub~\cite{lvlmehub-2023} provide extensive vision-language coverage, but they are single-turn, non-agentic, and disconnected from memory or long-horizon evaluation.
+
+\textbf{Multilinguality.} This is the sparsest dimension. Of all benchmarks surveyed, only WildClawBench evaluates bilingually~\cite{wildclaw-bench-2026}; every other long-horizon and multimodal benchmark, including MMMU, MMT-Bench, and MMBench~\cite{mmbench-2023}, is effectively English-only. Non-English memory evaluation---particularly for lower-resource languages---is essentially absent.
+
+\textbf{Runtime realism.} Native-runtime interaction (real tools, APIs, or shells) appears in LongCLI-Bench (command-line execution)~\cite{longcli-bench-2026} and WildClawBench (containerized real agents)~\cite{wildclaw-bench-2026}, and partially in AMA-Bench and AgentBench~\cite{agentbench-2023}; the remainder operate in synthetic or simulated environments.
+
+\textbf{Evaluation granularity.} Step- and trajectory-level scoring is provided most explicitly by LongCLI-Bench, which emits intermediate fail-to-pass signals~\cite{longcli-bench-2026}. AMA-Bench, MemoryAgentBench, UltraHorizon~\cite{ultrahorizon-2025}, and HeroBench~\cite{herobench-2025} score at the trajectory level, while several others still report final-outcome metrics that obscure \emph{where} in a trajectory failure occurs.
+
+\textbf{Failure diagnosis.} Many benchmarks now ship some form of failure analysis---AMA-Bench, UltraHorizon (an eight-category error taxonomy), AgentLAB (an attack taxonomy)~\cite{agentlab-2026}, and LongCLI-Bench all do---but each taxonomy is bespoke to its own setting. There is no \emph{shared} failure-mode vocabulary that transfers across memory, planning, and execution benchmarks.
+
+\textbf{The closest existing benchmark.} WildClawBench is the single strongest point of coverage in the matrix: it combines multimodal input, bilingual evaluation, and real runtime within a long-horizon setting~\cite{wildclaw-bench-2026}. Crucially, however, it is a real-world \emph{workflow} benchmark---it is not memory-centric, it does not isolate memory-update or long-horizon-consistency behavior, and it provides no unified, transferable failure taxonomy. Thus even the most capable existing benchmark leaves open precisely the intersection this work targets: \emph{memory-centric, multilingual, multimodal evaluation with stage-level scoring and a shared failure taxonomy}.
+
+\textbf{Overall.} No single benchmark jointly supports memory-centric evaluation, multimodality, multilinguality, step-level scoring, and a transferable failure taxonomy. Existing coverage is complementary but fragmented, which motivates the consolidated gaps below.
+
+\subsection{Consolidated Gap Taxonomy}
+
+We identify five orthogonal gaps in current benchmark design. We deliberately exclude raw evaluation \emph{scale} from this list: while many benchmarks remain small, scaling task count is an engineering rather than a conceptual limitation, and the contributions of this work lie in evaluation \emph{expressiveness} rather than size.
+
+\subsubsection{Gap 1: Lack of Unified Memory Evaluation Framework}
+
+Existing benchmarks evaluate memory mechanisms in isolation. MemoryAgentBench probes incremental multi-turn memory competencies~\cite{memoryagentbench-2025}, AMA-Bench targets structured latent memory over agentic trajectories~\cite{ama-bench-2026}, and LoCoMo isolates conversational memory~\cite{locomo-2025}, yet each adopts its own task format, metric, and memory assumption. As a result, the four system-level memory strategies most common in practice---no-memory context windows, retrieval, summarization, and structured state---are never compared under a single protocol.
+
+\textbf{Impact}: This prevents systematic comparison of memory architectures under consistent task distributions and evaluation metrics, so reported gains often reflect benchmark idiosyncrasies rather than genuine memory capability.
+
+\textbf{Proposed solution}: A unified benchmark protocol that runs every memory strategy over the identical event stream, probes, and scoring, isolating the memory mechanism as the only variable.
+
+\subsubsection{Gap 2: Insufficient Step-Level Evaluation Granularity}
+
+As Table~\ref{tab:benchmark-matrix} shows, most benchmarks rely on final-outcome metrics such as accuracy or success rate. LongCLI-Bench~\cite{longcli-bench-2026} is the clearest exception, emitting intermediate fail-to-pass signals; a few others (AMA-Bench, MemoryAgentBench) report at the trajectory level but still aggregate across an entire interaction. Critically, the evidence from Section~\ref{sec:failure-taxonomy} shows that long-horizon trajectories often collapse early---frequently before 30\% completion---so a single end-point score conflates an agent that fails immediately with one that nearly succeeds.
+
+\textbf{Impact}: Failure localization in long-horizon tasks remains difficult, limiting interpretability of agent behavior and masking the position in the trajectory at which a strategy breaks down.
+
+\textbf{Proposed solution}: A standardized step$\rightarrow$stage$\rightarrow$trajectory scoring protocol that scores intermediate states against ground-truth, enabling failure localization by capability and by depth in the horizon.
+
+\subsubsection{Gap 3: Limited Multimodal and Multilingual Integration}
+
+Although multimodal benchmarks such as MMMU~\cite{mmmu-2023}, MMT-Bench~\cite{mmtbench-2024}, and LVLM-eHub~\cite{lvlmehub-2023} provide extensive vision-language evaluation, they are single-turn and predominantly English-centric, and are not connected to memory or long-horizon agentic settings. Within the long-horizon benchmarks themselves, multimodality is confined to LoCoMo and WildClawBench, and multilinguality to WildClawBench alone (Table~\ref{tab:benchmark-matrix}).
+
+We note explicitly that WildClawBench~\cite{wildclaw-bench-2026} is a recent and important step toward this gap, as it combines bilingual, multimodal, real-runtime evaluation in a long-horizon setting. However, it is a real-world workflow benchmark and is not memory-centric: it does not isolate memory retention, memory update, or cross-session consistency, and lower-resource, non-English languages remain uncovered. The specific combination of \emph{memory-centric} evaluation with multilingual (non-English) and multimodal content therefore remains open.
+
+\textbf{Impact}: English-only, text-only memory evaluation overestimates model performance in realistic multilingual and multimodal deployment scenarios, where agents must retain information presented in non-English text and in images.
+
+\textbf{Proposed solution}: A memory-centric benchmark whose events and probes interleave a non-English language with English and embed images, with non-English and visual content carrying genuine, load-bearing task information rather than decorative translation.
+
+\subsubsection{Gap 4: Limited Native Runtime Evaluation}
+
+Most benchmarks operate in static or synthetic environments. Genuine native-runtime interaction is limited to LongCLI-Bench, which executes against a real command-line interface~\cite{longcli-bench-2026}, and WildClawBench, which runs containerized agents against real tools~\cite{wildclaw-bench-2026}; AMA-Bench and AgentBench~\cite{agentbench-2023} mix synthetic and real environments, while the majority rely on fully simulated settings.
+
+\textbf{Impact}: Purely synthetic evaluation settings may not reflect real-world agent behavior, where tool outputs are noisy, latency varies, and runtime state must be remembered across calls---conditions that themselves stress memory.
+
+\textbf{Proposed solution}: Embedding \emph{recorded} runtime events---tool/API calls together with their captured responses---within the evaluated trajectories, so that memory of \emph{runtime state}, not only of dialogue, is tested. This isolates the memory-of-runtime-state aspect; executing tools live is a complementary direction left to future work.
+
+\subsubsection{Gap 5: Fragmented Failure Mode Coverage}
+
+As established in Section~\ref{sec:failure-taxonomy}, several benchmarks already ship failure analyses---AMA-Bench attributes forgetting and causal-consistency errors~\cite{ama-bench-2026}, LongCLI-Bench characterizes early stalling~\cite{longcli-bench-2026}, UltraHorizon defines an eight-category error taxonomy~\cite{ultrahorizon-2025}, and AgentLAB enumerates adversarial failure types~\cite{agentlab-2026}. The problem is not the absence of failure analysis but its fragmentation: each taxonomy is bespoke to a single benchmark's domain, so a failure mode observed in one cannot be compared with the ``same'' mode in another.
+
+\textbf{Impact}: Without a shared vocabulary, failure findings do not accumulate across benchmarks, limiting systematic debugging and cross-system interpretability of agent behavior.
+
+\textbf{Proposed solution}: A unified, transferable failure-mode taxonomy (root causes and manifested modes, per Section~\ref{sec:failure-taxonomy}) attached to every evaluation item, so that each failed stage is attributed to a standardized failure type.
+
+\subsection{Benchmark Gap Map}
+
+\begin{table}[H]
+\centering
+\caption{Consolidated benchmark gap map}
+\begin{tabular}{lll}
+\toprule
+\textbf{Gap} & \textbf{Limitation} & \textbf{Proposed Solution} \\
+\midrule
+Gap 1 & No unified memory evaluation framework & Shared protocol across memory types \\
+Gap 2 & Lack of step-level evaluation & Trajectory-level scoring for all tasks \\
+Gap 3 & Limited multimodal and multilingual integration & Unified multilingual, multimodal benchmark suite \\
+Gap 4 & Limited native-runtime environments & Recorded runtime-state events (replayed, not live) \\
+Gap 5 & Fragmented failure mode coverage & Unified failure taxonomy and diagnostics \\
+\bottomrule
+\end{tabular}
+\label{tab:gap-map}
+\end{table}
+
+\subsection{Summary}
+
+Our analysis provides three key contributions:
+
+\begin{enumerate}
+  \item A structured comparison of ten benchmarks across seven evaluation dimensions (Table~\ref{tab:benchmark-matrix}).
+  \item An empirically grounded identification of five orthogonal benchmark gaps, scale being deliberately excluded.
+  \item A consolidated gap map linking observed limitations to concrete design directions.
+\end{enumerate}
+
+Taken together, the matrix and the gap map show that the missing region of the design space is the joint coverage of memory-centric, multilingual, and multimodal evaluation with stage-level scoring and a shared failure taxonomy. These findings motivate the benchmark design principles presented in Section~\ref{sec:design}.

@@ -1,0 +1,163 @@
+\section{Benchmark Design and Construction}
+\label{sec:design}
+
+This section presents the design of the proposed benchmark for evaluating agent memory and long-horizon consistency. Section~\ref{sec:benchmark-gap} identified five evaluation gaps (G1--G5); the benchmark is organised so that each design decision answers one of them. Two of the gaps---a unified failure-mode taxonomy (G5) and combined multilingual--multimodal evaluation (G3)---are not jointly addressed by any prior benchmark in our survey and constitute the primary novelty.
+
+\subsection{Design Goals}
+
+The benchmark does not pursue raw scale; it pursues \emph{evaluation expressiveness}. Five design principles map one-to-one onto the five gaps:
+
+\begin{itemize}
+  \item \textbf{Unified memory-strategy protocol (G1)}: every memory strategy receives the identical event stream, answers the identical per-stage probes, and is graded by the identical metric---so that strategies, not pipelines, are compared.
+  \item \textbf{Trajectory- and stage-level scoring (G2)}: each case is scored at step, stage, and trajectory granularity rather than by final answer alone, enabling failure localisation.
+  \item \textbf{Multilingual and multimodal evaluation (G3)}: cases interleave Vietnamese and English and embed images, with non-English and visual content carrying genuine task information.
+  \item \textbf{Runtime-state events (G4)}: trajectories include \emph{recorded} tool/API events---queries, file operations, and their captured responses---so that memory of \emph{runtime state}, not only of dialogue, is tested. These events are replayed from static traces rather than executed live; the benchmark thus tests memory \emph{of} runtime state, while a live execution environment is left to future work (Section~\ref{sec:design}, Limitations).
+  \item \textbf{Built-in failure-mode taxonomy (G5)}: every stage carries a label attributing its failure to a specific root cause and manifested mode.
+\end{itemize}
+
+\subsection{Problem Formulation}
+
+A case is a stream of events $E = (e_1, \dots, e_T)$---user messages, agent actions, and tool/API calls---followed by a final task $q$ with a structured output specification. The agent consumes the stream incrementally and must answer interleaved probes and, finally, produce $\hat{y}$ conforming to an answer schema and a set of formatting constraints.
+
+Crucially, memory is distinguished from long context~\cite{memoryagentbench-2025}: information introduced early must survive to influence later probes and the final answer, and some facts \emph{change} during the trajectory (e.g., a value is later corrected), so the target is the \emph{current} memory state, not the raw transcript. ``Long-horizon consistency'' is thus operationalised as the ability to answer probes correctly regardless of their depth in the trajectory, and ``memory update'' as answering with the post-change value rather than a stale one.
+
+\subsection{Memory Capability Taxonomy}
+
+Each stage targets exactly one of five measurable capabilities, operationalised from the proven set of AMA-Bench~\cite{ama-bench-2026} and extended with constraint tracking:
+
+\begin{itemize}
+  \item \textbf{Recall}: retrieve a previously stated fact unchanged.
+  \item \textbf{Causal}: link evidence across events (multi-hop / prerequisite reasoning).
+  \item \textbf{State-update}: report a value that \emph{changed} during the trajectory.
+  \item \textbf{Abstraction}: synthesise many events into a higher-level summary.
+  \item \textbf{Constraint-tracking}: keep an instruction (e.g., an output-format rule) active over the horizon and apply it at the end.
+\end{itemize}
+
+\paragraph{Relation to the three-lens taxonomy (Section~\ref{sec:memory-taxonomy}).} The three lenses are covered by two orthogonal design axes. \emph{Forms} (token-level / parametric / latent) concern internal representation and are not observable in black-box evaluation; they are instantiated by the \emph{strategy} axis (Section~\ref{sec:experiments}), where the four strategies act as system-level memory forms (raw window, external store, compressed summary, structured state)---we make no claim about parametric or latent storage. \emph{Functions} (factual / experiential / working) and \emph{Dynamics} (formation / evolution / retrieval) are behavioural and are covered by the \emph{capability} axis: the five capabilities are chosen to span all three Functions and all three Dynamics (Table~\ref{tab:capability-map}). Each capability additionally anchors one failure mode (Section~\ref{sec:failure-taxonomy}). We note honestly that this mapping is a \emph{design rationale}, not an a-priori derivation, and that abstraction and constraint-tracking both lie on the working-memory function.
+
+\begin{table}[H]
+\centering
+\caption{Capability $\leftrightarrow$ three-lens mapping.}
+\label{tab:capability-map}
+\begin{tabular}{llll}
+\toprule
+\textbf{Capability} & \textbf{Function} & \textbf{Dynamics} & \textbf{Anchored failure mode} \\
+\midrule
+Recall              & Factual      & Retrieval                 & Attention dilution \\
+Causal              & Experiential & Retrieval + composition   & Cascading failure \\
+State-update        & Working      & Evolution                 & Regression \\
+Abstraction         & Working      & Formation                 & Stalling \\
+Constraint-tracking & Working      & Formation $\rightarrow$ Retrieval & Regression \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Test-Case Schema}
+
+Each case is a JSON object validated against a fixed schema. The essential structure is:
+
+{\small
+\begin{verbatim}
+{
+  "case_id": "case-001",
+  "source": { "benchmark": "AMA-Bench", "orig_id": 60,
+              "license": "MIT" },
+  "meta": { "capabilities": ["recall","state_update", ...],
+            "languages": ["en","vi"],
+            "modalities": ["text","image"], "horizon": 29 },
+  "task": {
+    "goal": { "text": "...", "lang": "vi" },
+    "output_spec": { "format": "json",
+                     "answer_schema": {...},
+                     "constraints": ["..."] },
+    "final_answer": { "answer": {...},
+                      "fields": [ {"key":"...",
+                                   "match":"semantic","weight":2} ] }
+  },
+  "events": [ { "event_id":"e1", "turn_ref":[0],
+                "type":"api", "speaker":"agent",
+                "language":"en", "modality":"text",
+                "content":"...", "media":null,
+                "runtime":{"tool":"...","args":{...},
+                           "response":"...","status":"ok"} } ],
+  "stages": [ { "stage_id":"s1", "capability":"recall",
+                "covers_events":["e8","e16"],
+                "probe": {"question":"...","lang":"vi",
+                          "answer_schema":{...}},
+                "ground_truth": { "answer":{...},
+                  "fields":[ {"key":"...","match":"exact",
+                              "evidence_events":["e8"],
+                              "weight":1,"critical":false} ] },
+                "failure_if_wrong":
+                    {"root_cause":"memory_degradation",
+                     "manifested":"attention_dilution"} } ],
+  "evaluation": { "granularity":["step","stage","trajectory"],
+                  "fail_threshold":0.5 },
+  "failure_tags": ["attention_dilution","regression", ...]
+}
+\end{verbatim}
+}
+
+Two structures are central. The \texttt{events} array is the full incremental stream (one event per turn) and defines the horizon; per-event \texttt{language}, \texttt{modality}, \texttt{media}, and \texttt{runtime} fields carry the G3/G4 signals. The \texttt{stages} array is a sparse scoring overlay: each stage names a capability, the events it depends on (\texttt{covers\_events} / per-field \texttt{evidence\_events}), a probe answered mid-trajectory, the field-level ground truth, and a failure label. Decoupling the dense stream from the sparse stages lets a single trajectory be probed at many depths without redundant content.
+
+\subsection{Evaluation Protocol and Granularity}
+
+Scoring proceeds bottom-up in three levels:
+
+\begin{itemize}
+  \item \textbf{Step}: each ground-truth field is graded in $[0,1]$ by one of six match types: \texttt{exact} and \texttt{contains} (single value), \texttt{semantic} (LLM judge), and the set variants \texttt{set\_exact} / \texttt{set\_contains} / \texttt{set\_semantic} (partial credit $|\text{correct} \cap \text{gold}| / |\text{gold}|$). Exact, contains, and the set-exact/set-contains variants are deterministic; only the semantic variants invoke a judge, keeping evaluation cheap and reproducible.
+  \item \textbf{Stage}: a weighted mean of its fields; a stage \emph{passes} if its score meets a threshold (0.5) \emph{and} no field marked \texttt{critical} is wrong---so a single decisive error (e.g., the wrong post-change value) fails the stage regardless of partial credit.
+  \item \textbf{Trajectory}: the mean over stages, plus the separately scored final answer.
+\end{itemize}
+
+Because every stage names a capability and a depth in the horizon, scores can be aggregated by capability and by horizon-third, which enables the failure localisation and the consistency-by-depth analysis of Section~\ref{sec:experiments}.
+
+\subsection{Failure-Mode Taxonomy and Attribution (Novelty)}
+
+No surveyed benchmark treats failure modes as a first-class, labelled output. We adopt the taxonomy of Section~\ref{sec:failure-taxonomy} directly into the schema. Every stage's \texttt{failure\_if\_wrong} field names both a \textbf{root cause}---\emph{memory degradation}, \emph{planning instability}, or \emph{execution fragility}---and a \textbf{manifested mode}---\emph{stalling}, \emph{regression}, \emph{cascading failure}, or \emph{attention dilution}. When a stage fails, that label is emitted; a case's \texttt{failure\_tags} is the union of its stages' manifested modes.
+
+This converts evaluation from ``how often does a strategy fail'' into ``\emph{in which characteristic way} does it fail''. The labels are assigned by construction (each capability anchors a mode, Table~\ref{tab:capability-map}), so they describe the benchmark's intended diagnostic structure; Section~\ref{sec:experiments} shows the resulting per-strategy failure profiles are sharply distinct.
+
+\subsection{Multilingual and Multimodal Design (Novelty)}
+
+The combination of non-English (Vietnamese) and visual content is the single largest blank in the surveyed benchmarks (Section~\ref{sec:benchmark-gap}).
+
+\begin{itemize}
+  \item \textbf{Bilingual VN/EN}: every case interleaves the two languages, including intra-event code-switching; all 40 cases contain both English and Vietnamese content. Crucially, the Vietnamese is \emph{load-bearing}---facts and constraints stated in Vietnamese must be used to answer later probes---rather than a decorative translation.
+  \item \textbf{Multimodal}: image events carry an asset path and caption, and a subset of probes are \emph{image-only}: their answer (e.g., text printed on a sign) is recoverable solely from pixels, not from any caption or surrounding text. This tests whether a memory strategy \emph{retains the image itself}, not merely a textual proxy. The current release contains 53 image events across 10 cases.
+\end{itemize}
+
+\subsection{Data Construction Strategy}
+
+Cases are not authored from scratch; they are converted from three static, permissively sourced benchmarks: \textbf{AMA-Bench} (agentic trajectories, MIT)~\cite{ama-bench-2026}, \textbf{LongMemEval} (multi-session dialogue, MIT)~\cite{longmemeval-2024}, and \textbf{LoCoMo} (long conversations with images, CC BY-NC)~\cite{locomo-2025}. The conversion pipeline discards the original single-shot QA and re-instruments each source: it segments the trajectory into events, inserts capability-typed stages with field-level ground truth, adds formatting constraints and (where natural) information changes, interleaves Vietnamese, links images, and attaches failure labels. A schema validator enforces referential integrity (evidence $\subseteq$ covered events), capability/horizon coverage, and label consistency. The current release contains \textbf{40 cases} (15 + 15 + 10) with \textbf{288 stages} over roughly \textbf{1{,}400 events}; the mixed licensing (MIT / CC BY-NC) is recorded per case and is compatible with academic use.
+
+\subsection{Gap-Coverage Summary}
+
+Table~\ref{tab:gap-coverage} consolidates the design, mapping each of the five evaluation gaps from Section~\ref{sec:benchmark-gap} to the design principle that addresses it and the concrete schema feature that implements it. The two novelty rows (G3 and G5) are the features absent from all prior benchmarks surveyed.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Gap $\rightarrow$ design principle $\rightarrow$ concrete feature.}
+\label{tab:gap-coverage}
+\begin{tabular}{lp{4.3cm}p{4.3cm}}
+\toprule
+\textbf{Gap} & \textbf{Principle} & \textbf{Concrete benchmark feature} \\
+\midrule
+G1 & One protocol for all strategies & Four strategies share input, schema, and metric \\
+G2 & Score per stage, not just final & \texttt{stages[]} + field-level match $\rightarrow$ step/stage/trajectory \\
+G3 & VN/EN + images (\emph{novelty}) & Per-event \texttt{language}/\texttt{modality}/\texttt{media}; image-only probes \\
+G4 & Recorded runtime events (replayed) & Event \texttt{type} \texttt{api}/\texttt{action} with \texttt{runtime} (tool, args, response) \\
+G5 & Label every failure (\emph{novelty}) & \texttt{failure\_if\_wrong} (root cause + manifested) + attribution \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item \textbf{Scale}: the release is intentionally small (40 cases), suitable for diagnostic comparison rather than leaderboard ranking.
+  \item \textbf{Conversion dependence}: quality rests on the convert-and-relabel pipeline and on a validator plus LLM-assisted verification, not on independent human annotation at scale.
+  \item \textbf{Failure labels by design}: failure attributions follow predefined capability anchors; they describe intended structure, with the bias risk that any predefined taxonomy carries.
+  \item \textbf{Simulated runtime}: runtime events are embedded in static trajectories rather than executed in an open environment.
+\end{itemize}

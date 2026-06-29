@@ -1,0 +1,62 @@
+\section{Introduction}
+\label{sec:intro}
+
+Artificial Intelligence is entering a new era with the emergence of \textbf{LLM agents}---systems powered by large language models that can perceive environments, reason about goals, and execute actions to accomplish complex tasks~\cite{llm-agent-survey-2024}.
+Unlike traditional AI systems that primarily generate responses to user inputs, modern agents can interact with external environments through planning, reasoning, and tool use.
+Recent systems such as DeepResearch and Manus illustrate this transition toward increasingly autonomous task execution in domains ranging from information gathering to software operation.
+Memory has emerged as a \textbf{core capability} of foundation model-based agents~\cite{memory-agents-survey-2025}.
+To operate effectively in long-horizon settings, agents must accumulate, organize, and retrieve information acquired throughout their interactions.
+Memory mechanisms enable agents to maintain context across extended tasks, support multi-turn interactions, and adapt to evolving environments~\cite{anatomy-agentic-memory-2026,memorybank-2023}.
+Without effective memory, agents may forget goals and constraints, lose important contextual information, and struggle with multi-step reasoning~\cite{memory-agents-survey-2025}.
+Beyond simple information retention, modern agent systems increasingly require the ability to \textbf{update memory consistently over time}.
+User preferences may change, environmental conditions may evolve, and previously stored facts may become obsolete.
+Consequently, memory quality is determined not only by an agent's ability to recall information, but also by its ability to revise, consolidate, and reconcile conflicting knowledge accumulated across multiple interactions.
+Despite rapid progress in agent architectures, long-horizon tasks continue to expose significant limitations.
+Prior studies report recurring failure patterns such as forgetting, stale memory, preference inconsistency, planning brittleness, and regression~\cite{ama-bench-2026,longcli-bench-2026}.
+These failures often emerge from complex interactions among memory, planning, and execution processes, making them difficult to diagnose using existing evaluation frameworks.
+
+\subsection{Motivation}
+
+The rapid growth of research on agent memory has created a fragmented landscape of architectures, memory mechanisms, and evaluation methodologies.
+Existing studies differ substantially in their design objectives, implementation strategies, and definitions of memory, making it difficult to establish a common conceptual framework~\cite{memory-agents-survey-2025}.
+Traditional distinctions such as short-term and long-term memory no longer adequately describe the diversity of modern memory architectures, which increasingly combine token-level, parametric, and latent memory mechanisms.
+At the same time, benchmark development has lagged behind the increasing complexity of agent systems.
+Although recent benchmarks have expanded beyond simple question-answering tasks, many evaluations remain constrained by short task horizons, limited diagnostic signals, and simplified environments~\cite{ama-bench-2026,longcli-bench-2026,wildclaw-bench-2026}.
+Important aspects of memory-intensive agent behavior, such as memory updates, preference evolution, and long-horizon consistency across multiple sessions, remain underexplored.
+These challenges motivate not only a systematic survey of existing memory research, but also the development of evaluation methodologies that more directly measure how agents manage evolving information over extended interactions.
+
+\subsection{Research Questions}
+
+This work is guided by four research questions.
+
+\textbf{RQ1: Memory Taxonomy.}
+What are the dominant memory mechanisms in foundation-model agents, and how can they be organized into a unified conceptual framework?
+
+\textbf{RQ2: Long-Horizon Failures.}
+What recurring failure patterns emerge in long-horizon agent tasks, and how are these failures related to memory, planning, and execution processes?
+
+\textbf{RQ3: Benchmark Evaluation.}
+How do existing benchmarks evaluate agent memory and long-horizon capabilities, and what limitations remain in current evaluation methodologies?
+
+\textbf{RQ4: Benchmark and Evaluation Design.}
+How can a benchmark be designed to evaluate memory update and long-horizon consistency across multi-session interactions?
+
+\subsection{Contributions}
+
+This work makes four primary contributions.
+
+First, we provide a comprehensive survey of agent memory systems and organize existing approaches through a unified taxonomy spanning memory forms, functions, and dynamics.
+Second, we synthesize recurring long-horizon failure patterns and analyze their relationships to memory, planning, and execution processes.
+Third, we conduct a systematic review of existing benchmarks and identify key limitations in evaluating memory update, long-horizon consistency, and real-world agent behavior.
+Fourth, we propose a benchmark for evaluating memory update and long-horizon consistency across multiple sessions, and perform an experimental comparison of four representative memory strategies across four foundation models under a unified evaluation protocol, showing that the strategy ranking is robust to the choice of backbone.
+
+\subsection{Paper Organization}
+
+The remainder of this paper is organized as follows.
+Section~\ref{sec:methods} describes the survey methodology and literature selection process.
+Section~\ref{sec:memory-taxonomy} presents the proposed memory taxonomy (RQ1).
+Section~\ref{sec:failure-taxonomy} analyzes long-horizon failure modes (RQ2).
+Section~\ref{sec:benchmark-gap} reviews existing benchmarks and identifies evaluation gaps (RQ3).
+Section~\ref{sec:design} introduces the proposed benchmark for memory update and long-horizon consistency (RQ4).
+Section~\ref{sec:experiments} presents the experimental settings, baselines, and results.
+Finally, Section~\ref{sec:conclusion} concludes and discusses limitations and future research directions.

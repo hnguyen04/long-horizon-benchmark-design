@@ -1,0 +1,186 @@
+\section{Taxonomy of Agent Memory Mechanisms}
+\label{sec:memory-taxonomy}
+
+This section addresses Research Question 1 (RQ1):
+\textit{What are the dominant memory mechanisms in agentic AI, and how can they be systematically categorized into a unified taxonomy?}
+
+We synthesize findings from a core corpus of 33 studies---8 surveys, 14 benchmarks, and 11 method papers (see Appendix~\ref{appendix})---together with additional foundational references cited throughout.
+Across these works, a recurring observation is that traditional short-term vs. long-term memory distinctions are insufficient to characterize modern agentic systems, which operate over heterogeneous interaction streams and increasingly rely on external tools, retrieval, and structured state tracking.
+Recent surveys and benchmarks \cite{memory-agents-survey-2025, anatomy-agentic-memory-2026, llm-agent-survey-2024, adaptation-agentic-ai-2025, rethinking-memory-ai-2025} suggest that agent memory should instead be analyzed along multiple orthogonal dimensions, capturing representation, function, and temporal behavior.
+
+\subsection{Three-Lens Framework}
+
+Across the surveyed literature, we identify a recurring design pattern that decomposes memory into three complementary perspectives:
+
+\begin{enumerate}
+\item \textbf{Forms}: how memory is represented and stored in the system.
+\item \textbf{Functions}: what role memory plays in agent reasoning and decision-making.
+\item \textbf{Dynamics}: how memory is created, updated, and retrieved over time.
+\end{enumerate}
+
+This abstraction is consistent with prior survey-level categorizations \cite{memory-agents-survey-2025, anatomy-agentic-memory-2026}, although most prior works treat these dimensions implicitly rather than as a unified taxonomy.
+
+\begin{table}[H]
+\centering
+\caption{Three-lens taxonomy of agent memory mechanisms}
+\label{tab:three-lens}
+\begin{tabular}{lll}
+\toprule
+\textbf{Lens} & \textbf{Question} & \textbf{Categories} \\
+\midrule
+Forms & How is memory stored? & Token-level, Parametric, Latent \\
+Functions & What does memory support? & Factual, Experiential, Working \\
+Dynamics & How does memory evolve? & Formation, Evolution, Retrieval \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Memory Forms: Representation Mechanisms}
+
+Memory forms describe how information is encoded and stored within agentic systems.
+Recent surveys converge on the view that agent memory is not monolithic but instead composed of multiple co-existing representations that serve different computational roles \cite{memory-agents-survey-2025, anatomy-agentic-memory-2026}.
+In particular, the widely adopted forms taxonomy distinguishes token-level, parametric, and latent memory as the three dominant paradigms \cite{memory-agents-survey-2025}.
+
+\subsubsection{Token-Level Memory}
+
+Token-level memory represents information explicitly within the model context window, typically through conversation history, prompt augmentation, or retrieval-augmented generation (RAG)~\cite{rag-2020}.
+This form of memory is the most widely used in practical systems due to its simplicity, transparency, and ease of integration into existing LLM pipelines.
+More advanced systems actively manage this limited window rather than relying on raw concatenation: MemGPT introduces an operating-system-inspired virtual context that pages information between the active window and external storage to extend the effective horizon~\cite{memgpt-2023}, while MemoryBank augments token-level memory with an Ebbinghaus-style forgetting schedule that governs what is retained or discarded over time~\cite{memorybank-2023}.
+However, multiple benchmarks show that token-level memory is fundamentally limited in long-horizon settings.
+LongCLI-Bench and WildClawBench demonstrate that performance degrades significantly under extended interaction lengths due to context saturation, recency bias, and limited abstraction capability \cite{longcli-bench-2026, wildclaw-bench-2026}.
+These limitations are also consistent with broader findings from agent memory surveys, which identify context-window dependence as a primary bottleneck in current systems \cite{memory-agents-survey-2025}.
+Recent analyses further emphasize that token-level memory behaves as a transient working buffer rather than a persistent knowledge store, making it insufficient for cross-session adaptation without external augmentation \cite{memory-agents-survey-2025}.
+
+\subsubsection{Parametric Memory}
+
+Parametric memory encodes knowledge directly into model weights through training-time or adaptation-time updates, including fine-tuning, continual pretraining, and preference optimization.
+As highlighted in large-scale surveys, parametric memory provides strong inference-time efficiency but suffers from low plasticity once deployed, making it difficult to update in dynamic environments or user-specific contexts \cite{adaptation-agentic-ai-2025}.
+This trade-off leads to a separation between stable knowledge acquisition and rapid environmental adaptation.
+Empirical studies further suggest that parametric memory is most effective for encoding general-world knowledge and policy priors, but is less suitable for episodic or rapidly evolving information, where external memory systems are required for updates \cite{memory-agents-survey-2025}.
+A complementary line of work treats parametric memory as directly editable: knowledge-editing methods such as ROME and MEMIT locate and rewrite specific factual associations within model weights without full retraining~\cite{rome-2022, memit-2022}.
+However, repeatedly updating weights risks catastrophic forgetting of previously acquired knowledge, a long-standing obstacle to continual parametric adaptation~\cite{kirkpatrick2017ewc}.
+
+\subsubsection{Latent Memory}
+
+Latent memory refers to external or semi-structured representations such as vector databases, embeddings, knowledge graphs, and hybrid retrieval systems that store compressed or structured forms of experience.
+Recent benchmark results indicate that latent memory systems significantly improve long-horizon reasoning, particularly when combined with structured retrieval mechanisms.
+For instance, AMA-Bench demonstrates that converting interaction traces into structured representations such as event graphs or causal chains improves reasoning accuracy by preserving temporal and causal dependencies between events \cite{ama-bench-2026}.
+This suggests that structural encoding plays a critical role in maintaining reasoning fidelity over long trajectories.
+Beyond flat vector stores, hierarchical designs such as H-MEM organize memory into multiple abstraction levels to support high-efficiency long-term reasoning~\cite{hmem-llm-2025}, while graph-structured approaches---surveyed comprehensively in recent work~\cite{hmem-2026}---encode explicit relations between entities and events to capture both similarity-based recall and relational structure.
+Neurobiologically inspired systems such as HippoRAG build a knowledge graph and apply personalized PageRank to support multi-hop associative retrieval~\cite{hipporag-2024}, and GraphRAG constructs hierarchical community summaries over an entity graph to answer global, corpus-level queries~\cite{graphrag-2024}.
+More recent generative memory systems such as MemGen further extend this idea by integrating latent memory directly into the reasoning process, allows memory to be dynamically constructed and updated during inference \cite{memgen-2025}.
+Despite these advances, EvoMemBench shows that no single memory form consistently dominates across all tasks.
+In particular, long-context baselines remain competitive in knowledge-heavy settings, while structured latent memory performs better in procedural and long-horizon reasoning tasks \cite{evo-mem-bench-2026}.
+This indicates that memory form selection is highly task-dependent rather than universally optimal.
+
+\subsubsection{Distribution Across Corpus}
+
+Across the surveyed corpus, the three forms co-occur rather than compete: token-level and latent memory are the most common, whereas parametric memory is least often used as an explicit, updatable store.
+The resulting ecosystem is heterogeneous, and most modern agent systems combine multiple memory types to balance efficiency, adaptability, and reasoning capacity.
+For instance, MemGPT couples a token-level working context with external long-term storage~\cite{memgpt-2023}, and A-Mem combines vector-based retrieval with an evolving graph of linked notes~\cite{amem-2025}, illustrating that memory forms are typically composed rather than used in isolation.
+
+\subsection{Memory Functions: Functional Roles}
+
+Memory functions describe the role of stored information in supporting agent behavior.
+Across surveyed systems, memory is consistently decomposed into three functional categories: factual, experiential, and working memory \cite{memory-agents-survey-2025, anatomy-agentic-memory-2026}.
+
+\subsubsection{Factual Memory}
+
+Factual memory stores relatively stable information such as world knowledge, user preferences, and retrieved documents.
+It is most closely associated with retrieval-augmented systems and is optimized for accuracy, recall, and factual consistency.
+Survey evidence shows that factual memory is typically implemented through external knowledge stores or retrieval pipelines rather than being fully embedded in model parameters \cite{memory-agents-survey-2025}.
+This design choice reflects the need for updatable and externally verifiable knowledge in real-world applications.
+Structured retrieval over knowledge graphs, as in HippoRAG, further strengthens factual memory by supporting multi-hop queries that flat similarity search handles poorly~\cite{hipporag-2024}.
+
+\subsubsection{Experiential Memory}
+
+Experiential memory encodes past interactions, trajectories, and task execution history.
+This includes multi-turn conversations, tool usage traces, and success/failure records from prior tasks.
+Benchmarks such as MemoryAgentBench explicitly evaluate whether agents can reuse past experience to improve future task performance, particularly in multi-session or long-horizon settings \cite{memoryagentbench-2025}.
+Results show that naive retrieval of past interactions is insufficient, and structured experience modeling significantly improves generalization across tasks.
+Concrete systems illustrate this functional role: Generative Agents maintain a memory stream of past observations with periodic reflection that synthesizes higher-level insights~\cite{generative-agents-2023}; Reflexion stores verbal self-feedback from previous attempts to guide subsequent behavior~\cite{reflexion-2023}; Voyager accumulates a reusable skill library that grows through lifelong learning~\cite{voyager-2023}; and ExpeL extracts cross-task insights from past trajectories without any parameter updates~\cite{expel-2023}.
+Recent analyses further suggest that experiential memory plays a key role in enabling test-time adaptation, allowing agents to refine behavior without retraining \cite{memory-agents-survey-2025}.
+
+\subsubsection{Working Memory}
+
+Working memory refers to transient, actively maintained state used during reasoning and execution.
+This includes intermediate reasoning steps, tool outputs, partial plans, and temporary task variables.
+The ReAct paradigm exemplifies this role by interleaving reasoning traces with actions, maintaining intermediate thoughts and tool observations inline to condition the next decision~\cite{react-2022}.
+WildClawBench demonstrates that maintaining working memory is critical in long-horizon tool-using tasks, where failure to preserve intermediate state leads directly to task degradation \cite{wildclaw-bench-2026}.
+Similarly, LongCLI-Bench shows that working memory limitations become a bottleneck when agents operate across extended command-line or multi-step execution environments \cite{longcli-bench-2026}.
+Recent survey work further emphasizes that working memory should be viewed as a dynamic computation buffer rather than a static storage layer, tightly coupled with reasoning and action generation \cite{anatomy-agentic-memory-2026}.
+
+\subsection{Memory Dynamics: Temporal Behavior}
+
+Memory dynamics describe how information is formed, updated, and retrieved over time in agentic systems.
+Recent surveys emphasize that agent memory should not be viewed as a static storage component, but rather as a continuous, interaction-driven process shaped by environment feedback, tool use, and multi-turn execution traces \cite{memory-agents-survey-2025, anatomy-agentic-memory-2026}.
+This perspective is strongly supported by recent long-horizon benchmarks. For instance, AMA-Bench models agent memory as a stream of stateful interactions (including actions, observations, and tool outputs), explicitly evaluating whether systems can maintain consistent memory over arbitrary-length trajectories \cite{ama-bench-2026}.
+Similarly, EvoMemBench studies memory under a self-evolving perspective and shows that performance depends heavily on how memory is updated and queried over time rather than how it is initially stored \cite{evo-mem-bench-2026}.
+Across these works, memory dynamics are typically decomposed into three stages: formation, evolution, and retrieval, which together define the operational lifecycle of agent memory systems.
+
+\subsubsection{Formation}
+
+Memory formation refers to the transformation of raw interaction streams into structured or semi-structured representations suitable for later retrieval and reasoning.
+This includes summarization, entity extraction, salience filtering, and encoding into vector-based, symbolic, or hybrid representations.
+A recurring finding across benchmarks is that naive append-only storage strategies are insufficient for long-horizon settings.
+MemBench demonstrates that storing full interaction histories without compression leads to significant degradation in retrieval quality due to redundancy and noise accumulation \cite{membench-2025}.
+This issue becomes more pronounced as context length increases, where irrelevant or repetitive information dominates retrieval signals.
+AMA-Bench further shows that raw interaction logs often fail to preserve essential causal structure, and that transforming trajectories into structured representations such as event graphs or causal chains improves downstream reasoning performance by preserving dependencies between events \cite{ama-bench-2026}.
+This suggests that memory formation is not merely logging, but a structured compression problem.
+Complementary work such as H-Mem also supports this view by demonstrating that hybrid architectures combining temporal encoding with graph-based representations can better preserve relational structure in long-term memory \cite{hmem-2026}.
+Overall, these findings indicate that effective memory formation requires balancing compression, structure preservation, and information salience, rather than simply accumulating interaction history.
+
+\subsubsection{Evolution}
+
+Memory evolution refers to how stored information is updated, revised, and consolidated over time.
+This includes contradiction resolution, temporal updating, merging redundant entries, and removing outdated or irrelevant information.
+A key observation across benchmarks is that many current agent memory systems remain effectively append-only, lacking explicit mechanisms for revision or forgetting.
+As a result, conflicting or outdated information may persist in memory, leading to inconsistent behavior during long-horizon reasoning \cite{memory-agents-survey-2025}.
+MemoryAgentBench explicitly evaluates such scenarios and shows that agents often fail in tasks requiring state consistency under evolving conditions, particularly when earlier observations are contradicted by later inputs \cite{memoryagentbench-2025}.
+This highlights that the core challenge is not only storing information, but maintaining consistency across time.
+EvoMemBench further strengthens this conclusion by showing that memory performance varies significantly depending on how well systems can adapt stored knowledge to new contexts.
+The benchmark demonstrates that retrieval quality and downstream accuracy degrade when memory is not updated to reflect evolving task states \cite{evo-mem-bench-2026}.
+More recent self-evolving memory systems, such as EvolveMem and A-Mem, explicitly address this limitation by dynamically linking, revising, and consolidating stored entries as new experience arrives, showing that static memory architectures are insufficient for long-term adaptation \cite{evolvemem-2026, amem-2025}.
+Evolution can also be modeled at distinct representational levels: MemoryBank schedules forgetting through an Ebbinghaus-inspired decay over external memory~\cite{memorybank-2023}, whereas knowledge-editing methods such as ROME and MEMIT revise stored facts directly within model weights~\cite{rome-2022, memit-2022}.
+Together, these results suggest that memory evolution should be understood as a continual consistency maintenance and adaptation process rather than a simple overwrite mechanism.
+
+\subsubsection{Retrieval}
+
+Memory retrieval refers to selecting relevant stored information during reasoning or action execution.
+While similarity-based retrieval remains the dominant paradigm in current systems, recent studies show that it is often insufficient for long-horizon agent tasks.
+AMA-Bench demonstrates that embedding-based similarity search frequently fails to capture causal and temporal dependencies between events, resulting in incomplete or incorrect reasoning chains \cite{ama-bench-2026}.
+This limitation becomes especially pronounced in tasks requiring multi-step reasoning over long interaction trajectories.
+Similarly, MemBench shows that retrieval performance degrades in noisy or long-context environments due to embedding overlap and reduced discriminability among stored memories \cite{membench-2025}.
+These issues suggest that retrieval quality is strongly influenced by both memory structure and context complexity.
+To address these limitations, recent approaches propose structured retrieval mechanisms.
+Graph-based memory systems such as HippoRAG and GraphRAG explicitly encode relationships between entities and events, enabling multi-hop and global reasoning over past experiences that flat nearest-neighbor search cannot support~\cite{hipporag-2024, graphrag-2024}.
+AMA-Bench further shows that causal graph traversal and tool-augmented retrieval significantly outperform standard nearest-neighbor approaches in long-horizon settings \cite{ama-bench-2026}.
+EvoMemBench also highlights that retrieval effectiveness is task-dependent: similarity-based retrieval performs relatively well in knowledge-heavy tasks, whereas procedural or experience-based retrieval is more effective in execution-oriented environments \cite{evo-mem-bench-2026}.
+In addition, MemGym further decouples memory from reasoning and tool-use capabilities, showing that retrieval quality can only be properly evaluated when isolated from confounding system components such as planning and execution \cite{memgym-2026}.
+Overall, retrieval in agentic systems should be understood as a structured, task-aware selection problem rather than a purely geometric similarity search process.
+
+\subsection{Comparison with Traditional Taxonomy}
+
+Traditional memory taxonomies typically rely on a binary distinction between short-term and long-term memory.
+However, recent surveys consistently argue that this representation is insufficient to capture the heterogeneity of modern agent memory systems \cite{memory-agents-survey-2025, anatomy-agentic-memory-2026}.
+Instead, modern approaches adopt multi-dimensional frameworks that separate memory into orthogonal axes, such as representation (forms), functionality (functions), and temporal behavior (dynamics).
+This decomposition is supported by empirical evidence showing that memory failures arise from distinct sources, including storage noise, retrieval mismatch, and update inconsistency, which cannot be captured by a single temporal dimension \cite{membench-2025}.
+
+\begin{table}[H]
+\centering
+\caption{Comparison between traditional and proposed taxonomy}
+\label{tab:taxonomy-comparison}
+\begin{tabular}{ll}
+\toprule
+\textbf{Traditional} & \textbf{Three-Lens Taxonomy} \\
+\midrule
+Short-term vs. Long-term memory & Multi-dimensional (Forms + Functions + Dynamics) \\
+Time-based categorization & Representation-function-dynamics decomposition \\
+Single-axis abstraction & Multi-axis design space \\
+Static memory assumption & Continuous and evolving memory systems \\
+Limited failure mode coverage & Explicit separation of storage, retrieval, and update failures \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Overall, this shift reflects a broader trend in agentic AI research: moving from monolithic memory definitions toward compositional and benchmark-driven abstractions that better reflect real-world deployment conditions.

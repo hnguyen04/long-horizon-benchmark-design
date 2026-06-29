@@ -1,0 +1,610 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\section{Tổng quan giải pháp}
+\label{sec:overview}
+
+Chương này trình bày nội dung cốt lõi về mặt phương pháp luận của đồ án: phương pháp đề xuất nhằm đánh giá bộ nhớ của agent trong các tác vụ dài hạn (long horizon). Nội dung chương được chia làm hai phần chính. Phần đầu tiên (từ Mục~\ref{sec:survey-method} đến Mục~\ref{sec:gap}) tập trung vào khía cạnh phân tích: dựa trên các nghiên cứu đã được tổng quan ở Chương 2, nghiên cứu tiến hành tổng hợp các cơ chế hiện có thành một phân loại học (taxonomy) ba góc nhìn về bộ nhớ của agent, hệ thống hóa các lỗi trong tác vụ dài hạn thành một phân loại học đa tầng, đồng thời so sánh một cách hệ thống các benchmark hiện tại để chỉ ra những gap (khoảng trống nghiên cứu) mà một phương pháp đánh giá mới cần phải giải quyết. Việc đề xuất các khung phân tích này bản thân nó đã là một đóng góp mang tính phương pháp luận của đề tài. Phần thứ hai (các mục còn lại của chương) sẽ hiện thực hóa sơ đồ phân tích đó thành một sản phẩm cụ thể và lập luận cho thiết kế của giải pháp, bám sát từng khoảng trống nghiên cứu dựa trên các yêu cầu đã thiết lập ở phần trước.
+
+\textbf{Giải pháp đề xuất.} Cụ thể, đóng góp của nghiên cứu bao gồm hai thành phần chính: (i) Một \emph{memory-centric benchmark} (benchmark tập trung vào bộ nhớ), trong đó mỗi kịch bản kiểm thử (test case) là một dòng sự kiện (event stream) dài được đan xen bởi các điểm mốc đánh giá (\emph{stages}) dưới dạng các điểm thăm dò (probe points). Tại đây, agent sẽ phải trả lời câu hỏi mà kết quả đúng phụ thuộc vào thông tin xuất hiện ngẫu nhiên ở phần trước của dòng sự kiện. Các test case này được thiết kế song ngữ (tiếng Việt/tiếng Anh), có hỗ trợ đa phương thức (multimodal — hình ảnh chứa thông tin thực hiện tác vụ) tùy chọn, và mỗi stage đều được gán nhãn cụ thể với dạng lỗi (failure mode) mà hệ thống sẽ mắc phải nếu trả lời sai. (ii) Một \emph{khung đánh giá hợp nhất} (unified evaluation harness) cho phép chạy thử nghiệm bốn chiến lược bộ nhớ đại diện bao gồm: không sử dụng bộ nhớ (no-memory), truy xuất (retrieval), tóm tắt (summarisation) và cập nhật cấu trúc (structured update) trên \emph{cùng một} dòng sự kiện và chấm điểm bằng \emph{cùng một} bộ số đo (metric). Nhờ vậy, sự chênh lệch về điểm số hoàn toàn phản ánh hiệu quả của chiến lược bộ nhớ chứ không phụ thuộc vào bản thân tác vụ hay mô hình nền tảng. Sự kết hợp này là cơ sở giúp benchmark có thể so sánh các chiến lược trên cùng một mặt bằng (giải quyết gap~G1) và định vị chính xác vị trí cũng như cách thức mà từng chiến lược bị lỗi (giải quyết G2 và G5) (các gap G1-G5 sẽ được đề cập đến ở mục~\ref{sec:gap}) .
+
+\textbf{Cơ chế hoạt động của giải pháp.} Hình~\ref{fig:pipeline} mô tả quy trình đánh giá toàn diện (end-to-end) của hệ thống. Một test case sẽ cung cấp một dòng sự kiện và các stage tương ứng. Tại mỗi stage, chiến lược bộ nhớ đang kích hoạt sẽ xử lý các sự kiện đã diễn ra để xây dựng ngữ cảnh (context) cung cấp cho mô hình; mô hình được đánh giá chỉ dựa vào ngữ cảnh này để trả lời câu hỏi thăm dò của stage; câu trả lời sau đó được chấm điểm — theo cơ chế định tính (deterministic) đối với các trường khớp chính xác hoặc từ khóa, hoặc sử dụng LLM judge cố định đối với các trường ngữ nghĩa — để đưa ra điểm số cho từng bước (\emph{step score}); các điểm số step này được tổng hợp thành kết quả của \emph{stage}, sau đó tiếp tục tổng hợp thành điểm số của toàn bộ quỹ đạo (\emph{trajectory score}); cuối cùng, mỗi stage bị lỗi sẽ được phân tích để chỉ ra dạng lỗi cụ thể dựa trên phân loại học ở Mục~\ref{sec:failure-taxonomy}. Vòng lặp qua các stage này giúp tạo ra một bức tranh chi tiết, thể hiện rõ hành vi của agent theo từng vị trí trong tác vụ dài hạn, thay vì chỉ đưa ra một con số kết quả duy nhất ở điểm cuối.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{evaluation_pipeline}
+\caption{Tổng quan về quy trình đánh giá đề xuất. Bốn chiến lược bộ nhớ cùng tiếp nhận một dòng sự kiện và các câu hỏi thăm dò theo từng stage giống nhau; mỗi stage được chấm điểm (step), tổng hợp kết quả (stage, sau đó là trajectory) và phân tích dạng lỗi nếu kết quả thất bại.}
+\label{fig:pipeline}
+\end{figure}
+
+\textbf{Bố cục của chương.} Các mục tiếp theo sẽ lần lượt làm rõ từng thành phần trong giải pháp. Mục~\ref{sec:survey-method} trình bày về phương pháp khảo sát hệ thống làm cơ sở cho các phân tích. Từ Mục~\ref{sec:memory-taxonomy} đến Mục~\ref{sec:gap} giới thiệu ba khung phân tích cốt lõi: phân loại cơ chế bộ nhớ, phân loại học lỗi long-term và phân tích các gap của các benchmark hiện tại. Dựa trên các gap đã chỉ ra, phần thiết kế giải pháp sẽ thiết lập các mục tiêu thiết kế và toán học hóa bài toán đánh giá; định nghĩa phân loại học năng lực (capability taxonomy) và cấu trúc của test case; quy định chi tiết quy trình chấm điểm step--stage--trajectory; mô tả cơ chế xác định lỗi cùng với thiết kế đa phương thức và song ngữ; chi tiết hóa quá trình xây dựng dữ liệu; mô tả bốn chiến lược bộ nhớ cùng khung đánh giá; và cuối cùng là xác thực lại thiết kế để đảm bảo giải quyết trọn vẹn tất cả các khoảng trống nghiên cứu đã thiết lập.
+
+\section{Phương pháp khảo sát}
+\label{sec:survey-method}
+
+Các taxonomy ở Mục~\ref{sec:memory-taxonomy}--\ref{sec:failure-taxonomy} và việc phân tích gap ở Mục~\ref{sec:gap} là kết quả của một quá trình tổng quan tài liệu hệ thống (systematic literature review) được thực hiện riêng cho đồ án này. Mục này tài liệu hóa quá trình tổng quan đó nhằm đảm bảo các kết luận rút ra có tính tái lặp (reproducible) và tập ngữ liệu (corpus) sử dụng có thể kiểm chứng được.
+
+\subsection{Quy trình nghiên cứu}
+
+Nhìn chung, toàn bộ nghiên cứu tuân theo một quy trình gồm năm giai đoạn, trong đó các giai đoạn đầu tiên sẽ tạo ra kết quả phân tích trong chương này:
+
+\begin{enumerate}
+  \item \textbf{Thu thập và sàng lọc tài liệu} --- tập hợp và lọc bỏ để xây dựng một bộ ngữ liệu gồm các bài báo khoa học liên quan.
+  \item \textbf{Xây dựng phân loại cơ chế bộ nhớ} --- tổng hợp các cơ chế bộ nhớ thành một khung phân tích ba góc nhìn (Mục~\ref{sec:memory-taxonomy}).
+  \item \textbf{Phân tích lỗi trong tác vụ dài hạn} --- hệ thống hóa các lỗi đã được ghi nhận thành một phân loại học đa tầng (Mục~\ref{sec:failure-taxonomy}).
+  \item \textbf{Phân tích gap và thiết kế benchmark} --- so sánh các benchmark hiện tại (Mục~\ref{sec:gap}) và xây dựng benchmark đề xuất (trình bày ở phần sau của chương này).
+  \item \textbf{Đánh giá thực nghiệm} --- so sánh thực nghiệm các chiến lược bộ nhớ trên benchmark đề xuất (Chương~4).
+\end{enumerate}
+
+Giai đoạn~1--4 đóng vai trò là đóng góp về mặt lý thuyết (conceptual contribution) của chương này; giai đoạn~5 là đóng góp về mặt thực nghiệm (empirical contribution). Mục này sẽ tập trung vào các giai đoạn~1--3 (nội dung khảo sát chính); phương pháp thiết kế giải pháp sẽ được mô tả trực tiếp tại phần trình bày kết quả ở phía sau chương này, và phương pháp đánh giá thực nghiệm sẽ được trình bày ở Chương~4.
+
+\subsection{Thu thập tài liệu}
+
+Quá trình tổng quan được thực hiện xuyên suốt năm 2026, khai thác từ các nguồn tài liệu như arXiv, OpenReview, Google Scholar và các kho lưu trữ (repository) do cộng đồng đóng góp. Quá trình tìm kiếm hướng đến bốn chủ đề chính: cơ chế bộ nhớ của agent (agent memory mechanisms), lập kế hoạch và suy luận trong tác vụ dài hạn (long-horizon planning and reasoning), các benchmark đánh giá agent, và phân tích lỗi của các hệ thống agent (agentic systems). Các thuật ngữ tìm kiếm đại diện kết hợp các chủ đề như sau:
+
+\begin{verbatim}
+("agent memory" OR "LLM agent" OR "agentic AI")
+AND ("long-horizon" OR "memory" OR "planning")
+AND ("benchmark" OR "evaluation" OR "survey")
+\end{verbatim}
+
+Một bài báo khoa học được \emph{lựa chọn vào bộ ngữ liệu} nếu thỏa mãn các tiêu chí: (i) được công bố trong giai đoạn từ năm 2023 đến 2026, (ii) giải quyết các vấn đề về bộ nhớ của agent, planning, xây dựng benchmark hoặc đánh giá, (iii) đề xuất một cơ chế, taxonomy, benchmark hoặc phương pháp đánh giá cụ thể, và (iv) cung cấp đầy đủ chi tiết kỹ thuật để phục vụ phân tích. Các bài báo chỉ thuần ứng dụng (application-only) mà không có đóng góp về mặt phương pháp luận sẽ bị \emph{loại bỏ}. Các nghiên cứu nền tảng nằm ngoài khoảng thời gian này nhưng cần thiết để giải thích một cơ chế (ví dụ: truy xuất tăng cường tạo sinh - RAG, chỉnh sửa tri thức - knowledge editing, và các tài liệu về hiện tượng quên thảm họa - catastrophic forgetting) sẽ được trích dẫn dưới dạng tài liệu tham khảo hỗ trợ chứ không thuộc bộ ngữ liệu khảo sát hệ thống này.
+
+\subsection{Bộ ngữ liệu nghiên cứu}
+
+Sau khi sàng lọc, 33 bài báo khoa học đã được chọn làm bộ ngữ liệu khảo sát cốt lõi, được chia thành ba nhóm: 8 bài báo tổng quan (survey papers - chủ yếu dùng để xây dựng các phân loại học lý thuyết), 14 bài báo về benchmark (dùng để phân tích các phương pháp đánh giá và hạn chế của chúng), và 11 bài báo về phương pháp (method papers - dùng để hiểu rõ kiến trúc và cách hiện thực hóa bộ nhớ cụ thể). Danh sách đầy đủ cùng với ma trận mã hóa (coding matrix) cho từng bài báo được cung cấp tại Phụ lục~\ref{appendix}. Bảng~\ref{tab:corpus-breakdown} tóm tắt cấu trúc của bộ ngữ liệu này.
+
+\begin{table}[H]
+\centering
+\caption{Cấu trúc của bộ ngữ liệu được khảo sát hệ thống.}
+\label{tab:corpus-breakdown}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Phân nhóm} & \textbf{Số lượng} & \textbf{Mục đích sử dụng chính} \\
+\midrule
+Bài báo tổng quan (Survey papers)    & 8  & Xây dựng phân loại học về bộ nhớ và lỗi sai \\
+Bài báo về benchmark (Benchmark papers) & 14 & Phân tích các phương pháp đánh giá và xác định gap \\
+Bài báo về phương pháp (Method papers)    & 11 & Đối chiếu phân loại học với các hệ thống thực tế \\
+\midrule
+\textbf{Tổng cộng}   & \textbf{33} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Trích xuất và mã hóa dữ liệu}
+
+Đối với mỗi bài báo trong bộ ngữ liệu, một tập hợp các thuộc tính cấu trúc đã được trích xuất bao gồm: siêu dữ liệu (metadata) xuất bản và phân loại; các cơ chế bộ nhớ được thảo luận; đặc điểm của benchmark và các số đo đánh giá (evaluation metrics); các dạng lỗi (failure modes) được ghi nhận; cùng với quy mô và phạm vi thời gian (horizon) của tác vụ. Các thuộc tính này được ghi lại trong một ma trận mã hóa (Phụ lục~\ref{appendix}) dọc theo sáu chiều phân tích — bộ nhớ (memory), lỗi sai (failure), benchmark, phân loại học (taxonomy), đánh giá (evaluation) và thiết kế (design) — giúp quá trình tổng hợp có tính truy vết rõ ràng: mọi khẳng định trong các mục tiếp theo đều có thể đối chiếu trực tiếp với các bài báo được mã hóa để hỗ trợ nó. Trong trường hợp cùng một khái niệm xuất hiện dưới các tên gọi khác nhau giữa các bài báo, các biến thể này sẽ được hợp nhất thành một tập từ vựng đồng nhất được sử dụng xuyên suốt đồ án.
+
+\section{Bộ nhớ của Agent: Taxonomy ba góc nhìn}
+\label{sec:memory-taxonomy}
+
+Một quan sát lặp đi lặp lại trong bộ ngữ liệu khảo sát là việc phân chia bộ nhớ thành ngắn hạn và dài hạn (long-term and short-term) theo kiểu cổ điển không còn đủ để mô tả các hệ thống agent hiện đại. Các hệ thống này vốn hoạt động trên các dòng tương tác hỗn hợp và ngày càng phụ thuộc vào các công cụ bên ngoài, cơ chế truy xuất cũng như việc theo dõi trạng thái có cấu trúc~\cite{memory-agents-survey-2025, anatomy-agentic-memory-2026, llm-agent-survey-2024, adaptation-agentic-ai-2025, rethinking-memory-ai-2025}. Một trục thời gian đơn lẻ không thể biểu diễn được thực tế rằng, chẳng hạn, một cơ sở dữ liệu vector (vector database) và một trọng số được tinh chỉnh (fine-tuned weight) đều lưu trữ thông tin "dài hạn" nhưng lại có cơ chế hoạt động hoàn toàn khác nhau.
+
+Bằng cách tổng hợp các cơ chế được mô tả trong bộ ngữ liệu, tôi đã hệ thống hóa bộ nhớ của agent theo ba góc nhìn bổ trợ và độc lập với nhau (Bảng~\ref{tab:three-lens}):
+
+\begin{itemize}
+  \item \textbf{Forms (Hình thức biểu diễn)} --- bộ nhớ được biểu diễn và lưu trữ \emph{như thế nào} trong hệ thống.
+  \item \textbf{Functions (Chức năng)} --- bộ nhớ đóng vai trò \emph{gì} trong quá trình suy luận và ra quyết định.
+  \item \textbf{Dynamics (Cơ chế vận hành)} --- bộ nhớ được khởi tạo, cập nhật và truy xuất \emph{như thế nào} theo thời gian.
+\end{itemize}
+
+Ba góc nhìn này có tính chất độc lập (orthogonal): một cơ chế bất kỳ sẽ chiếm một vị trí xác định trên mỗi trục. Ví dụ, một kho lưu trữ vector hỗ trợ truy xuất tăng cường (retrieval-augmented vector store) là một hình thức biểu diễn dạng \emph{latent} (tiềm ẩn), phục vụ chức năng \emph{factual} (sự thật/tri thức) dưới cơ chế vận hành bị chi phối bởi \emph{retrieval} (truy xuất). Cách phân rã này hoàn toàn tương thích với các cách phân loại ở cấp độ tổng quan trước đây, nhưng các nghiên cứu đó thường chỉ đề cập ngầm định; việc định nghĩa tường minh chúng là cơ sở để so sánh các hệ thống khác nhau trên cùng một mặt bằng, và sau đó giúp tôi rút ra các năng lực đánh giá có thể đo lường được cho benchmark đề xuất.
+
+\begin{table}[H]
+\centering
+\caption{Phân loại học ba góc nhìn về các cơ chế bộ nhớ của agent, được tổng hợp từ bộ ngữ liệu khảo sát.}
+\label{tab:three-lens}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Góc nhìn (Lens)} & \textbf{Câu hỏi cốt lõi} & \textbf{Các phân lớp (Categories)} \\
+\midrule
+Forms (Hình thức)     & Bộ nhớ được lưu trữ như thế nào?     & Token-level, Parametric, Latent \\
+Functions (Chức năng) & Bộ nhớ hỗ trợ cho điều gì?  & Factual, Experiential, Working \\
+Dynamics (Cơ chế)  & Bộ nhớ tiến hóa như thế nào?   & Formation, Evolution, Retrieval \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Hình thức biểu diễn bộ nhớ: Các cơ chế hiện thực hóa}
+
+Góc nhìn đầu tiên xem xét cách thông tin được mã hóa vật lý. Các hệ thống được khảo sát đều đồng thuận với quan điểm rằng bộ nhớ của agent không phải là một khối đồng nhất mà được cấu thành từ các dạng biểu diễn đồng tồn tại, mỗi dạng đóng một vai trò tính toán khác nhau~\cite{memory-agents-survey-2025, anatomy-agentic-memory-2026}. Kiến trúc phân loại phổ biến chia thành ba hình thức biểu diễn chính~\cite{memory-agents-survey-2025}.
+
+\subsubsection{Token-level memory (Bộ nhớ cấp độ token)}
+
+Bộ nhớ cấp độ token lưu trữ thông tin một cách tường minh dưới dạng văn bản (text) ngay trong context window (cửa sổ ngữ cảnh) của mô hình — thông qua lịch sử trò chuyện (conversation history), làm giàu prompt (prompt augmentation), hoặc kiến tcs RAG, trong đó các đoạn văn bản liên quan được tìm nạp và nối vào prompt trước khi thực hiện quá trình tạo sinh~\cite{rag-2020}. Đây là hình thức được sử dụng rộng rãi nhất trong thực tế vì tính đơn giản, minh bạch (nội dung có thể đọc hiểu bởi con người) và dễ dàng tích hợp với bất kỳ LLM nào.
+
+Tuy nhiên, các hạn chế của nó mang tính cấu trúc và đã được chứng minh nhiều lần trong bộ ngữ liệu về benchmark. Context window là hữu hạn, do đó khi chuỗi tương tác kéo dài, thông tin cũ sẽ bị loại bỏ hoặc cửa sổ ngữ cảnh sẽ bị bão hòa; cả hai benchmark LongCLI-Bench và WildClawBench đều ghi nhận sự suy giảm hiệu năng nghiêm trọng khi chiều dài tương tác tăng lên, nguyên nhân là do hiện tượng bão hòa ngữ cảnh, định kiến thiên vị thông tin gần nhất (recency bias) và khả năng trừu tượng hóa bị giới hạn~\cite{longcli-bench-2026, wildclaw-bench-2026}. Hệ quả là, bộ nhớ cấp độ token hoạt động giống như một bộ đệm làm việc tạm thời (working buffer) hơn là một kho lưu trữ tri thức bền vững.
+
+Để giảm thiểu các giới hạn này, các hệ thống gần đây đã quản lý context window một cách chủ động thay vì chỉ nối chuỗi văn bản thô một cách thụ động. MemGPT mượn ý tưởng về bộ nhớ ảo (virtual memory) từ các hệ điều hành: nó coi context window như một "bộ nhớ chính" giới hạn và thực hiện phân trang (paging) dữ liệu qua lại với một kho lưu trữ bên ngoài, cung cấp cho mô hình một phạm vi tác vụ dài hạn gần như vô hạn~\cite{memgpt-2023}. Ngược lại, MemoryBank tích hợp một chu trình quên được mô phỏng theo đường cong Ebbinghaus, nhờ đó mức độ nổi bật (salience) của một ký ức sẽ giảm dần theo thời gian trừ khi được củng cố, điều phối trực tiếp những gì được giữ lại hoặc loại bỏ~\cite{memorybank-2023}. Cả hai ví dụ đều minh chứng rằng bộ nhớ cấp độ token chỉ khả thi ở quy mô lớn khi được kết hợp với một chính sách quản lý tường minh.
+
+\subsubsection{Parametric memory (Bộ nhớ tham số)}
+
+Bộ nhớ tham số mã hóa tri thức trực tiếp vào các trọng số (weights) của mô hình thông qua các quy trình trong pha huấn luyện hoặc pha thích ứng (adaptation) như tinh chỉnh (fine-tuning), tiền huấn luyện liên tục (continual pre-training), hoặc tối ưu hóa sở thích (preference optimisation). Ưu điểm của nó là hiệu suất cao trong thời gian suy luận (inference time): một khi tri thức đã nằm trong trọng số, hệ thống không cần thực hiện tra cứu bên ngoài. Điểm yếu của nó, vốn được nhấn mạnh trong các tài liệu khảo sát, là tính linh hoạt (plasticity) thấp sau khi triển khai — việc cập nhật trọng số cho một sự thật mới hoặc cho sở thích của một người dùng đơn lẻ là rất tốn kém và rủi ro, vì vậy bộ nhớ tham số chỉ phù hợp với tri thức thế giới ổn định, tổng quát và các tri thức tiên nghiệm về chính sách (policy priors) chứ không phù hợp với thông tin dạng sự kiện (episodic) hoặc thay đổi nhanh chóng~\cite{adaptation-agentic-ai-2025, memory-agents-survey-2025}.
+
+Một hướng nghiên cứu bổ trợ xem xét việc chỉnh sửa trực tiếp trên các trọng số. Các phương pháp chỉnh sửa tri thức (knowledge-editing) như ROME và MEMIT định vị chính xác các tham số lưu trữ một liên kết thực tế và tiến hành ghi đè chúng một cách chính xác, thay đổi một sự thật cụ thể mà không cần huấn luyện lại toàn bộ mô hình~\cite{rome-2022, memit-2022}. Điều này giúp bộ nhớ tham số có thể cập nhật được một phần, nhưng nó vẫn không thoát khỏi một rào cản kinh điển: việc sửa đổi trọng số liên tục có xu hướng ghi đè lên các tri thức đã tích lũy trước đó, hiện tượng quên thảm họa (catastrophic forgetting) vốn đã được nghiên cứu kỹ lưỡng từ các tài liệu sơ khai về học liên tục (continual learning)~\cite{kirkpatrick2017ewc}. Vì lý do này, hầu hết các agent được triển khai thực tế đều lưu trữ các thông tin dễ biến động, thông tin đặc thù của người dùng hoặc thông tin thay đổi nhanh ở \emph{bên ngoài} các trọng số.
+
+\subsubsection{Latent memory (Bộ nhớ tiềm ẩn)}
+
+Bộ nhớ tiềm ẩn bao gồm các dạng biểu diễn bên ngoài hoặc bán cấu trúc — cơ sở dữ liệu vector, các vector nhúng (embeddings), đồ thị tri thức (knowledge graphs) và các hệ thống truy xuất lai (hybrid retrieval) — lưu trữ trải nghiệm dưới dạng nén hoặc có cấu trúc, nằm giữa ranh giới của văn bản thô trong bộ nhớ cấp độ token và các trọng số mờ đục của bộ nhớ tham số. Các benchmark được khảo sát chỉ ra rằng cấu trúc chính là yếu tố giúp bộ nhớ tiềm ẩn hoạt động hiệu quả trong các tác vụ dài hạn. AMA-Bench cho thấy việc chuyển đổi một chuỗi vết tương tác (interaction trace) thành một biểu diễn có cấu trúc như đồ thị sự kiện (event graph) hoặc chuỗi nhân quả giúp bảo toàn các mối phụ thuộc về thời gian và nhân quả mà một danh sách phẳng các vector nhúng sẽ làm mất, và việc này cải thiện rõ rệt khả năng suy luận ở các bước sau~\cite{ama-bench-2026}.
+
+Không gian thiết kế của bộ nhớ tiềm ẩn rất rộng lớn. Các mô hình phân cấp như H-MEM tổ chức bộ nhớ thành nhiều cấp độ trừu tượng hóa khác nhau, nhờ đó hệ thống có thể tham khảo các bản tóm tắt cấp cao trước khi đi sâu vào chi tiết, hỗ trợ suy luận dài hạn một cách hiệu quả~\cite{hmem-llm-2025}. Các hướng tiếp cận dựa trên cấu trúc đồ thị, được khảo sát toàn diện trong các nghiên cứu gần đây~\cite{hmem-2026}, lưu trữ các mối quan hệ tường minh giữa các thực thể và sự kiện; HippoRAG dựa trên một mô phỏng sinh học thần kinh, xây dựng một đồ thị tri thức và chạy thuật toán PageRank tùy biến trên đó để thực hiện truy xuất liên kết đa bước (multi-hop associative retrieval) mà cơ chế tìm kiếm độ tương đồng phẳng không thể làm được~\cite{hipporag-2024}, trong khi GraphRAG xây dựng các bản tóm tắt cộng đồng phân cấp để trả lời các câu hỏi mang tính toàn cục trên toàn bộ ngữ liệu~\cite{graphrag-2024}. Các phương pháp tiếp cận dạng tạo sinh như MemGen thậm chí còn đưa bộ nhớ tiềm ẩn vào trực tiếp quá trình suy luận, tiến hành xây dựng và cập nhật nó trong lúc suy luận~\cite{memgen-2025}. Điều quan trọng là, EvoMemBench phát hiện ra rằng không có một hình thức đơn lẻ nào chiếm ưu thế tuyệt đối: một mô hình baseline với ngữ cảnh dài (long-context) vẫn cạnh tranh tốt trong các tác vụ nặng về tri thức, trong khi bộ nhớ tiềm ẩn có cấu trúc lại chiến thắng trong các tác vụ suy luận dài hạn mang tính quy trình; do đó, hình thức biểu diễn phù hợp phụ thuộc hoàn toàn vào đặc thù của tác vụ~\cite{evo-mem-bench-2026}.
+
+\paragraph{Các hình thức biểu diễn được phối hợp, không phải được lựa chọn độc lập.} Một phát hiện đồng nhất xuyên suốt bộ ngữ liệu là ba hình thức biểu diễn này mang tính bổ trợ lẫn nhau chứ không loại trừ nhau, và các hệ thống trong môi trường production thường kết hợp chúng lại. MemGPT kết hợp một ngữ cảnh làm việc cấp độ token với một kho lưu trữ dài hạn bên ngoài~\cite{memgpt-2023}; A-Mem kết hợp cơ chế truy xuất dựa trên vector với một đồ thị tiến hóa của các ghi chú được liên kết~\cite{amem-2025}. Do đó, câu hỏi trong thực tế hiếm khi là "chọn hình thức nào" mà là "phối hợp các hình thức ra sao" — một quan sát trực tiếp thúc đẩy việc đánh giá các \emph{chiến lược} bộ nhớ (sẽ trình bày ở phần sau của chương này) thay vì đánh giá từng dạng biểu diễn riêng lẻ.
+\subsection{Memory Functions: Các vai trò chức năng}
+
+Góc nhìn thứ hai tập trung vào vai trò của thông tin được lưu trữ đối với hành vi của hệ thống. Dựa trên các hệ thống được khảo sát, bộ nhớ được chia thành ba nhóm chức năng chính~\cite{memory-agents-survey-2025, anatomy-agentic-memory-2026}.
+
+\subsubsection{Factual memory (Bộ nhớ sự thật)}
+
+Factual memory lưu trữ các thông tin có tính ổn định tương đối — như kiến thức nền tảng về thế giới, thuộc tính và sở thích của người dùng, cùng các tài liệu được truy xuất — và được tối ưu hóa cho độ chính xác cũng như khả năng gợi nhớ (recall). Bộ ngữ liệu cho thấy hình thức này thường được hiện thực hóa qua một kho kiến thức bên ngoài hoặc một pipeline truy xuất thay vì tích hợp trực tiếp vào trọng số mô hình; nguyên nhân là do các ứng dụng thực tế luôn cần những kiến thức có khả năng cập nhật và xác thực được từ bên ngoài~\cite{memory-agents-survey-2025}. Cải tiến đột phá ở đây nằm ở yếu tố cấu trúc: HippoRAG chứng minh rằng việc truy xuất trên một đồ thị tri thức (knowledge graph), thay vì trên một chỉ mục embedding phẳng (flat embedding index), giúp cải thiện rõ rệt các câu hỏi truy vấn sự thật đa bước (multi-hop factual queries) — nơi câu trả lời đòi hỏi phải liên kết chuỗi nhiều sự thật lại với nhau~\cite{hipporag-2024}.
+
+\subsubsection{Experiential memory (Bộ nhớ trải nghiệm)}
+
+Experiential memory mã hóa các tương tác trong quá khứ, các quỹ đạo (trajectories) và lịch sử thực thi của chính agent — bao gồm các cuộc hội thoại nhiều lượt, vết sử dụng công cụ (tool-use traces) và hồ sơ ghi nhận chiến lược nào đã thành công hay thất bại. Mục đích của nó là giúp agent tự cải thiện theo thời gian bằng cách tái sử dụng kinh nghiệm. MemoryAgentBench đánh giá chính xác khía cạnh này và chỉ ra rằng việc tái hiện (replay) thô các tương tác trong quá khứ là không đủ: trải nghiệm cần phải được mô hình hóa có cấu trúc để có thể khái quát hóa (generalise) trên các tác vụ khác nhau~\cite{memoryagentbench-2025}. Bộ ngữ liệu khảo sát được chỉ ra nhiều cách hiện thực hóa cụ thể: Generative Agents duy trì một dòng bộ nhớ liên tục (memory stream) chứa các quan sát và định kỳ thực hiện phản tư (\emph{reflect}) trên dòng đó để tổng hợp thành các góc nhìn ở cấp độ trừu tượng cao hơn~\cite{generative-agents-2023}; Reflexion lưu trữ các phản hồi tự đánh giá bằng văn bản (verbal self-feedback) sau mỗi lần thử và dùng nó làm điều kiện cho lần thử tiếp theo~\cite{reflexion-2023}; Voyager tích lũy một thư viện kỹ năng có thể tái sử dụng ngày càng lớn khi khám phá môi trường~\cite{voyager-2023}; và ExpeL đúc rút các góc nhìn xuyên tác vụ từ các quỹ đạo trong quá khứ mà không cần cập nhật bất kỳ trọng số nào~\cite{expel-2023}. Tổng thể, các nghiên cứu này minh chứng rằng experiential memory chính là nền tảng cho khả năng thích ứng tại thời điểm kiểm thử (test-time adaptation).
+
+\subsubsection{Working memory (Bộ nhớ làm việc)}
+
+Working memory là trạng thái tạm thời, được duy trì chủ động trong một lượt suy luận hoặc thực thi đơn lẻ — bao gồm các bước suy luận trung gian, kết quả đầu ra của các công cụ vừa gọi, các kế hoạch bán phần và các biến tạm thời. Mô hình ReAct là một minh chứng kinh điển: nó đan xen các vết suy luận (reasoning traces) với các hành động (actions), giữ cho chuỗi suy nghĩ trung gian và các quan sát luôn nằm trong luồng xử lý (inline) để mỗi bước mới đều được điều kiện hóa bởi bước ngay trước đó~\cite{react-2022}. Một số benchmark trong dữ liệu khảo sát được chỉ ra rằng việc thất bại trong việc duy trì working memory sẽ trực tiếp làm giảm hiệu năng hệ thống: cả WildClawBench và LongCLI-Bench đều ghi nhận rằng việc mất đi trạng thái trung gian trong các tác vụ dài có sử dụng công cụ sẽ ngay lập tức dẫn đến thất bại của toàn bộ tác vụ~\cite{wildclaw-bench-2026, longcli-bench-2026}. Do đó, working memory cần được hiểu là một bộ đệm tính toán động gắn kết chặt chẽ với quá trình suy luận, chứ không phải là một tầng lưu trữ tĩnh~\cite{anatomy-agentic-memory-2026}.
+
+\subsection{Cơ chế vận hành bộ nhớ (Memory Dynamics): Hành vi theo thời gian}
+
+Góc nhìn thứ ba xem xét cách bộ nhớ thay đổi theo thời gian. Các nghiên cứu được khảo sát nhấn mạnh rằng bộ nhớ của agent là một quy trình liên tục, được thúc đẩy bởi tương tác chứ không phải là một thành phần tĩnh~\cite{memory-agents-survey-2025, anatomy-agentic-memory-2026}: AMA-Bench mô hình hóa bộ nhớ dưới dạng một dòng các tương tác có trạng thái (stateful interactions) và đánh giá tính nhất quán trên các quỹ đạo dài tùy ý~\cite{ama-bench-2026}, trong khi EvoMemBench chỉ ra rằng hiệu năng phụ thuộc nhiều vào \emph{cách} bộ nhớ được cập nhật và truy vấn hơn là cách nó được lưu trữ ban đầu~\cite{evo-mem-bench-2026}. Tôi chia vòng đời này thành ba giai đoạn.
+
+\subsubsection{Formation (Khởi tạo)}
+
+Formation chuyển đổi các dòng tương tác thô thành các dạng biểu diễn phù hợp cho việc sử dụng sau này thông qua các kỹ thuật tóm tắt, trích xuất thực thể, lọc độ nổi bật (salience filtering) và mã hóa. Một phát hiện lặp đi lặp lại trong bộ ngữ liệu là việc lưu trữ theo kiểu chỉ thêm vào (append-only) thô sơ sẽ không thể mở rộng quy mô: MemBench chỉ ra rằng việc giữ lại toàn bộ lịch sử mà không nén sẽ làm giảm chất lượng truy xuất, do sự dư thừa và nhiễu tích tụ ngày càng nhiều làm lu mờ các tín hiệu liên quan~\cite{membench-2025}; AMA-Bench chứng minh các bản ghi thô (raw logs) không bảo toàn được cấu trúc nhân quả, do đó việc chuyển đổi một quỹ đạo thành đồ thị sự kiện hoặc chuỗi nhân quả sẽ giúp cải thiện khả năng suy luận ở các bước sau~\cite{ama-bench-2026}. Vì vậy, formation thực chất là một bài toán nén có cấu trúc — cân bằng giữa tính gọn nhẹ, việc bảo toàn cấu trúc và độ nổi bật — chứ không thuần túy là việc ghi nhật ký (logging).
+
+\subsubsection{Evolution (Tiến hóa)}
+
+Evolution điều phối cách thông tin lưu trữ được chỉnh sửa, hợp nhất và củng cố: giải quyết các mâu thuẫn, áp dụng các cập nhật theo thời gian, loại bỏ trùng lặp và xóa bỏ những thông tin đã lỗi thời. Bộ ngữ liệu khảo sát được xác định đây là mắt xích yếu nhất trong các hệ thống hiện tại, khi nhiều hệ thống thực chất chỉ hoạt động theo cơ chế append-only và thiếu vắng hoàn toàn một cơ chế tường minh cho việc chỉnh sửa hoặc quên; hệ quả là các thông tin mâu thuẫn hoặc quá hạn vẫn tồn tại và dẫn đến hành vi bất nhất của hệ thống~\cite{memory-agents-survey-2025}. MemoryAgentBench cho thấy các agent thường xuyên thất bại khi một quan sát ban đầu bị mâu thuẫn bởi một quan sát xuất hiện sau đó~\cite{memoryagentbench-2025}, và EvoMemBench chỉ ra rằng chất lượng truy xuất cũng như độ chính xác sẽ giảm sút khi bộ nhớ không được điều chỉnh theo trạng thái tiến hóa của tác vụ~\cite{evo-mem-bench-2026}. Các hệ thống tự tiến hóa như EvolveMem và A-Mem giải quyết vấn đề này bằng cách liên kết, chỉnh sửa và củng cố các mục lưu trữ một cách động ngay khi có trải nghiệm mới nạp vào~\cite{evolvemem-2026, amem-2025}; sự tiến hóa cũng có thể được mô hình hóa ở cấp độ biểu diễn, như lịch trình giảm dần (decay schedule) của MemoryBank~\cite{memorybank-2023}, hoặc ở cấp độ tham số thông qua chỉnh sửa tri thức~\cite{rome-2022, memit-2022}. Do đó, evolution cần được hiểu là quá trình duy trì tính nhất quán liên tục, chứ không đơn thuần là việc ghi đè dữ liệu — và đây chính là năng lực cốt lõi mà benchmark đề xuất hướng tới thông qua các tác vụ "cập nhật bộ nhớ" (memory update).
+
+\subsubsection{Retrieval (Truy xuất)}
+
+Retrieval lựa chọn các thông tin lưu trữ phù hợp ngay tại thời điểm suy luận hoặc hành động. Truy xuất dựa trên độ tương đồng qua embeddings vẫn là mô hình thống trị, nhưng bộ ngữ liệu liên tục chứng minh rằng cơ chế này không đủ cho các tác vụ dài hạn: AMA-Bench chỉ ra rằng độ tương đồng embedding thường bỏ sót các mối quan hệ phụ thuộc mang tính nhân quả và thời gian giữa các sự kiện~\cite{ama-bench-2026}, và MemBench cho thấy hiệu quả truy xuất suy giảm trong các bối cảnh nhiễu hoặc ngữ cảnh dài do embeddings của các ký ức khác nhau bị chồng lấn và trở nên khó phân biệt~\cite{membench-2025}. Các giải pháp thay thế có cấu trúc — như HippoRAG và GraphRAG — mã hóa các mối quan hệ rõ ràng, từ đó hỗ trợ khả năng suy luận đa bước và suy luận toàn cục mà cơ chế tìm kiếm láng giềng gần nhất (nearest-neighbour search) không thể thực hiện được~\cite{hipporag-2024, graphrag-2024}. EvoMemBench chứng minh hiệu quả truy xuất phụ thuộc chặt chẽ vào đặc thù tác vụ~\cite{evo-mem-bench-2026}, và MemGym đưa ra một luận điểm mang tính phương pháp luận rằng truy xuất chỉ có thể được đánh giá một cách tường minh khi tách biệt hoàn toàn khỏi các thành phần dễ gây nhiễu khác như lập kế hoạch hay sử dụng công cụ~\cite{memgym-2026}. Vì vậy, retrieval là một bài toán lựa chọn có cấu trúc và nhận biết tác vụ (task-aware), chứ không thuần túy là việc tìm kiếm độ tương đồng hình học.
+
+\subsection{So sánh với Taxonomy truyền thống}
+
+Khung phân tích ba góc nhìn có thể được đối chiếu trực tiếp với cách phân chia nhị phân ngắn hạn/dài hạn truyền thống(Bảng~\ref{tab:taxonomy-comparison}). Cách nhìn nhị phân gộp chung cả hình thức biểu diễn, chức năng và hành vi theo thời gian vào một trục duy nhất, do đó không thể phân biệt được các cơ chế vốn khác biệt nhau hoàn toàn về mọi mặt ngoại trừ tính bền vững theo thời gian. Các minh chứng từ khảo sát ủng hộ cách tiếp cận đa trục: các lỗi về bộ nhớ bắt nguồn từ những nguồn gốc khác nhau — như nhiễu lưu trữ (storage noise), sai lệch truy xuất (retrieval mismatch) và bất nhất khi cập nhật (update inconsistency) — chúng ánh xạ vào các góc nhìn khác nhau và không thể được nắm bắt nếu chỉ dựa vào chiều thời gian duy nhất~\cite{membench-2025}. Xu hướng rộng hơn được rút ra từ khảo sát là sự dịch chuyển từ các định nghĩa bộ nhớ nguyên khối (monolithic) sang các khái niệm mang tính cấu thành (compositional) và được định hướng bởi benchmark, giúp phản ánh tốt hơn các điều kiện triển khai thực tế. Sơ đồ các cơ chế này là thông tin đầu vào cho hai mục tiếp theo, nơi tôi sẽ phân tích cách các cơ chế này bị lỗi và các benchmark hiện tại đánh giá chúng tốt đến mức nào.
+
+\begin{table}[H]
+\centering
+\caption{Taxonomy truyền thống so với khung phân tích ba góc nhìn.}
+\label{tab:taxonomy-comparison}
+\begin{tabular}{>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{7.3cm}}
+\toprule
+\textbf{Taxonomy truyền thống} & \textbf{Khung phân tích ba góc nhìn} \\
+\midrule
+Ngắn hạn (Short-term) so với dài hạn (long-term) & Đa chiều (Forms + Functions + Dynamics) \\
+Phân loại dựa trên thời gian & Phân rã theo Hình thức -- Chức năng -- Vận hành \\
+Trừu tượng hóa trên một trục đơn lẻ & Không gian thiết kế đa trục \\
+Giả định bộ nhớ tĩnh & Bộ nhớ liên tục và tiến hóa \\
+Khả năng bao phủ lỗi hạn chế & Tách biệt các lỗi lưu trữ, truy xuất và cập nhật \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Các dạng lỗi trong tác vụ dài hạn (Long-Horizon Failure Modes)}
+\label{sec:failure-taxonomy}
+
+Trong khi mục trước trả lời câu hỏi \emph{bộ nhớ được tổ chức như thế nào}, mục này sẽ làm rõ câu hỏi \emph{các agent trong tác vụ dài hạn bị lỗi ra sao}. Taxonomy dưới đây cũng là kết quả từ quá trình khảo sát: nó tổng hợp các minh chứng về lỗi được ghi nhận từ mười benchmark tác vụ dài hạn đại diện, cùng với các phân tích ở cấp độ tổng quan về độ tin cậy của agent~\cite{memory-agents-survey-2025, llm-agent-survey-2024, mast-2025}. Phát hiện cốt lõi của quá trình tổng hợp này là lỗi trong tác vụ dài hạn không xuất phát từ các sai sót mô hình riêng lẻ, mà do \textbf{sự suy giảm ở cấp độ trajectory} (trajectory-level degradation), trong đó các sai sót nhỏ cục bộ tích tụ, tương tác và khuếch đại lên trong suốt trajectory thực thi. Hình~\ref{fig:failure-propagation} tóm tắt cấu trúc sẽ được triển khai trong phần còn lại của mục này: ba nguyên nhân gốc rễ (root causes) biểu hiện thành bốn dạng lỗi có thể quan sát được (manifested failure modes), trong khi các yếu tố nhiễu từ chính phương pháp đánh giá (evaluation artifacts) sẽ làm sai lệch bức tranh quan sát thực tế.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{failure_propagation}
+\caption{Lỗi trong tác vụ dài hạn dưới góc nhìn bài toán ổn định trajectory: ba nguyên nhân gốc rễ biểu hiện thành bốn dạng lỗi cụ thể, tích tụ dẫn đến sụp đổ trajectory, trong khi các yếu tố nhiễu từ phương pháp đánh giá làm sai lệch bức tranh quan sát.}
+\label{fig:failure-propagation}
+\end{figure}
+
+\subsection{Từ đánh giá tĩnh đến lỗi ở cấp độ trajectory}
+
+Một điều kiện tiên quyết để phân tích lỗi là phải nhận thức được rằng các số đo thành công ở điểm cuối (end-point success metrics) đã che giấu đi cấu trúc lỗi thực sự. Một số benchmark được khảo sát đặc biệt nhấn mạnh điểm này. LongCLI-Bench ghi nhận rằng ngay cả các agent tiên tiến nhất hiện nay cũng chỉ đạt tỷ lệ thành công end-to-end rất thấp (dưới $20\%$), tuy nhiên phân tích ở cấp độ bước (step-level) lại chỉ ra rằng hầu hết các trajectory đều bị lỗi \emph{từ sớm}, thường là trước khi hoàn thành $30\%$ tác vụ — do đó, một điểm số nhị phân cuối cùng sẽ cao bằng nhau khi so sánh một agent bị sụp đổ ngay lập tức với một agent đã suýt hoàn thành tác vụ~\cite{longcli-bench-2026}. WildClawBench chứng minh rằng môi trường vận hành thực tế thường gây ra các lỗi tích tụ về sử dụng công cụ và theo dõi trạng thái mà điểm số cuối cùng không phản ánh được~\cite{wildclaw-bench-2026}, và AMA-Bench chỉ ra rằng một agent có thể trông như thành công một phần dưới các số đo thô nhưng lại thất bại mang tính hệ thống trong việc duy trì tính nhất quán nhân quả xuyên suốt một chuỗi dài~\cite{ama-bench-2026}. Những quan sát này là động lực để chuyển dịch từ đánh giá tĩnh sang \textbf{mô hình hóa lỗi nhạy cảm với trajectory} (trajectory-sensitive failure modelling), trong đó các trạng thái trung gian — chứ không chỉ kết quả cuối cùng — sẽ quyết định độ tin cậy của hệ thống. Sự chuyển dịch này là nền tảng lý thuyết cho phương pháp chấm điểm theo stage được giới thiệu ở phần sau của chương này.
+
+\subsection{Các nguyên nhân gốc rễ (Root Causes)}
+
+Xuyên suốt bộ ngữ liệu được khảo sát, tôi xác định được ba nguyên nhân gốc rễ cấu thành nên hầu hết các lỗi quan sát được, mỗi nguyên nhân gắn liền với một trong các tiến trình cốt lõi của agent: bộ nhớ (memory), lập kế hoạch (planning) và thực thi (execution).
+
+\subsubsection{Sự suy giảm bộ nhớ (Memory degradation)}
+
+Lỗi liên quan đến bộ nhớ xảy ra khi agent không thể duy trì một biểu diễn ổn định về trạng thái trong quá khứ. AMA-Bench chỉ ra rằng các agent thường xuyên làm mất các mối liên kết nhân quả giữa các sự kiện trong một trajectory dài \emph{ngay cả khi có hệ thống truy xuất hỗ trợ}, điều này chứng tỏ lỗi nằm ở sự sụp đổ khả năng biểu diễn dưới áp lực của sự phức tạp, chứ không thuần túy là do thiếu hụt dung lượng lưu trữ~\cite{ama-bench-2026}. LongCLI-Bench củng cố thêm luận điểm này: sự suy giảm hiệu năng xảy ra ngay cả khi không có việc cắt gọt ngữ cảnh (context truncation) tường minh, cho thấy sự nhiễu loạn giữa các trạng thái trung gian cạnh tranh nhau — chứ không chỉ riêng giới hạn token — mới là tác nhân chính gây ra hiện tượng bão hòa ngữ cảnh~\cite{longcli-bench-2026}. MemoryAgentBench bóc tách một triệu chứng cụ thể là sai lệch truy xuất (retrieval mismatch), khi thông tin liên quan có tồn tại trong bộ nhớ nhưng lại không được lựa chọn chính xác trong quá trình suy luận~\cite{memoryagentbench-2025}. Chiếu theo cấu trúc taxonomy ở Mục~\ref{sec:memory-taxonomy}, những lỗi này định vị tại cơ chế vận hành \emph{evolution} và \emph{retrieval}, chứ không nằm ở dung lượng lưu trữ. Điểm mấu chốt cần nhận thức là lỗi bộ nhớ là một sự xói mòn dần dần về độ chính xác của các ràng buộc, chứ không phải là một sự kiện quên dữ liệu rời rạc.
+
+\subsubsection{Tính bất ổn khi lập kế hoạch (Planning instability)}
+
+Lỗi lập kế hoạch xảy ra khi agent không thể duy trì một cấu trúc nhiều bước nhất quán trong điều kiện nhất định. DeepPlanning chứng minh rằng các tác vụ dài hạn dễ sinh ra các lỗi suy luận tích tụ, trong đó một sai lệch nhỏ từ sớm sẽ lan truyền và không thể đảo ngược~\cite{deepplanning-2026}, và UltraHorizon chỉ ra rằng hiệu năng suy giảm theo hàm mũ khi độ sâu của tác vụ tăng lên, nghĩa là tính bất ổn khi lập kế hoạch bị khuếch đại về mặt cấu trúc bởi chiều dài horizon~\cite{ultrahorizon-2025}. Một phát hiện mang tính chẩn đoán cao từ LongCLI-Bench: lỗi lập kế hoạch thường không bắt nguồn từ một quyết định sai lầm ở bước cuối cùng, mà từ một bước \emph{phân rã tác vụ} (decomposition) sai ngay từ đầu, gây ràng buộc lên mọi hành động kế tiếp~\cite{longcli-bench-2026}. Điều này còn nghiêm trọng hơn do một hạn chế đã được khẳng định rõ — các LLM phần lớn không thể tự sửa chữa (self-correct) lập luận của chính mình nếu thiếu phản hồi từ bên ngoài~\cite{self-correct-2023} — vì vậy một lỗi phân rã ban đầu có xu hướng kéo dài dai dẳng thay vì được khắc phục ở các bước sau. Do đó, các lỗi lập kế hoạch có tính phụ thuộc vào lộ trình (path-dependent) và bị chi phối bởi các lỗi cấu trúc ở giai đoạn sớm.
+
+\subsubsection{Lỗi khi thực thi (Execution fragility)}
+
+Lỗi thực thi xảy ra tại ranh giới tương tác với các công cụ bên ngoài và môi trường. AgentBench chỉ ra rằng việc sử dụng sai công cụ và gọi sai API vẫn xuất hiện thường xuyên ngay cả ở các mô hình có năng lực cao, do đó bài toán thực thi không thể được giải quyết chỉ bằng cách mở rộng quy mô năng lực suy luận~\cite{agentbench-2023}. Các taxonomy về lỗi gần đây đã chuẩn hóa các lỗi thực thi thành một danh mục riêng biệt, thường gây ra bởi khả năng xử lý kém trước các điều kiện runtime bất ngờ, từ đó tạo ra các lỗi dây chuyền~\cite{where-agents-fail-2025}. Bộ ngữ liệu được khảo sát cũng phơi bày một nguồn lỗi thực thi ít ai ngờ tới: AgentLAB chỉ ra rằng việc thực thi trong tác vụ dài hạn rất dễ bị tổn thương trước các hình thức thao túng độc hại (adversarial manipulation) như đầu độc bộ nhớ (memory poisoning) và chiếm quyền điều khiển ý định (intent hijacking) — một bề mặt rủi ro an ninh \emph{tỷ lệ thuận} với chiều dài tương tác~\cite{agentlab-2026}. WildClawBench chứng minh rằng các môi trường thực tế, với các phản hồi công cụ ngẫu nhiên và các phụ thuộc bên ngoài, sẽ khuếch đại các sai sót thực thi nhỏ thành các thất bại ở cấp độ trajectory~\cite{wildclaw-bench-2026}. Như vậy, thực thi đóng vai trò như một bộ khuếch đại lỗi, biến các sai sót cục bộ thành sự sụp đổ trajectory toàn cục.
+
+\subsection{Các dạng lỗi biểu hiện (Manifested Failure Modes)}
+
+Ba nguyên nhân gốc rễ trên biểu hiện thành bốn mô thức lặp đi lặp lại có thể quan sát được, và sẽ được benchmark đề xuất sử dụng làm bộ từ vựng phân loại lỗi sau này.
+
+\emph{Stalling} (Trì trệ/Dậm chân tại chỗ) là dạng lỗi thống trị ở giai đoạn sớm: cả LongCLI-Bench và UltraHorizon đều cho thấy một tỷ lệ lớn các trajectory thất bại trước khi hoàn thành $30\%$ tác vụ, chứng tỏ agent thiết lập được một kế hoạch ban đầu ổn định~\cite{longcli-bench-2026, ultrahorizon-2025}. \emph{Regression} (Thoái lui) là hiện tượng phá vỡ một hành vi vốn đã thành công trước đó chỉ vì một chỉnh sửa nhỏ trong tác vụ, thể hiện tính bất biến yếu (weak invariance) trong chiến lược học được~\cite{ama-bench-2026}. \emph{Cascading failure} (Lỗi dây chuyền) xảy ra khi một sai lầm đơn lẻ lan truyền qua các bước tiếp theo; MAST chỉ ra rằng kiến trúc đa agent dạng module (modular multi-agent architectures) làm tăng tính dễ bị tổn thương này vì chúng mở rộng bề mặt tiếp xúc mà lỗi có thể lây lan~\cite{mast-2025}. \emph{Attention dilution} (Pha loãng sự chú ý), được quan sát trong LoCoMo, là sự suy giảm chất lượng suy luận ngữ cảnh dài ngay cả khi toàn bộ lịch sử vẫn hiện diện đầy đủ trong prompt — lỗi xảy ra không phải do thiếu thông tin mà do sự nhiễu loạn bên trong cơ chế chú ý (attention mechanism) khi xử lý các chuỗi dài~\cite{locomo-2025}; điều này được xác nhận độc lập bởi hiện tượng "lost in the middle" (thất lạc ở giữa), khi các mô hình giảm thiểu hiệu quả sử dụng thông tin đặt ở giữa một đoạn đầu vào dài một cách hệ thống~\cite{lost-in-middle-2023}.
+
+\subsection{Các dạng lỗi ở cấp độ đánh giá (Evaluation-Level Failure Modes)}
+
+Một đóng góp đặc trưng của quá trình khảo sát này là quan sát cho thấy một phần đáng kể các lỗi được ghi nhận lại bắt nguồn từ chính \emph{thiết kế đánh giá}, chứ không phải từ agent. Thứ nhất, các số đo thô sơ làm che khuất cấu trúc trung gian: LongCLI-Bench chứng minh rằng đánh giá ở cấp độ step phát hiện mật độ lỗi cao hơn nhiều so với những gì độ chính xác cuối cùng thể hiện, điều này ngụ ý rằng nhiều agent thực chất chỉ hoàn thành một phần tác vụ dù vẫn được tính điểm đạt~\cite{longcli-bench-2026}. Thứ hai, hiện tượng ô nhiễm dữ liệu (data contamination) trong các bộ benchmark dựa trên mã nguồn làm phóng đại hiệu năng thực tế do có sự chồng lấn với tập dữ liệu huấn luyện~\cite{longcli-bench-2026}. Thứ ba, việc cắt ngắn horizon (horizon truncation) làm đánh giá thấp lỗi một cách hệ thống: cả WildClawBench và UltraHorizon đều cho thấy hiệu năng suy giảm phi tuyến tính nghiêm trọng khi chiều dài tác vụ tăng lên, vì vậy một benchmark với horizon ngắn sẽ không phản ánh đúng độ khó thực sự của tác vụ dài hạn~\cite{wildclaw-bench-2026, ultrahorizon-2025}. Hệ quả thực tế là hiệu năng quan sát được quyết định đồng thời bởi năng lực của mô hình và thiết kế đánh giá — do đó, một bộ benchmark cần phải được kỹ nghệ bài bản để tránh các yếu tố nhiễu này.
+
+\begin{table}[H]
+\centering
+\caption{Ánh xạ các dạng lỗi trong tác vụ dài hạn vào nguyên nhân gốc rễ và minh chứng hỗ trợ từ bộ ngữ liệu được khảo sát.}
+\label{tab:failure-map}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Nguyên nhân gốc rễ} & \textbf{Dạng lỗi biểu hiện} & \textbf{Minh chứng đại diện} \\
+\midrule
+Memory degradation   & Attention dilution & LoCoMo, Lost-in-the-Middle, AMA-Bench \\
+Memory degradation   & Regression         & AMA-Bench, MemoryAgentBench \\
+Planning instability  & Stalling           & LongCLI-Bench, UltraHorizon \\
+Planning instability  & Cascading failure  & DeepPlanning, MAST \\
+Execution fragility   & Cascading failure  & AgentBench, WildClawBench, MAST \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nhìn chung, cách phân rã này định hình lại lỗi trong tác vụ dài hạn không phải như một tập hợp các sai sót rời rạc mà là một \textbf{bài toán về độ ổn định trajectory}, nơi các độ lệch cục bộ nhỏ tích tụ thành thất bại toàn cục của tác vụ. Hai hệ quả thiết kế được rút ra và đưa vào thiết kế benchmark ở phần sau: benchmark phải chấm điểm các trạng thái \emph{trung gian} để định vị vị trí sụp đổ của một chiến lược, và phải gán một \emph{nhãn lỗi} (failure label) cho mỗi điểm chấm điểm để có thể đo lường được \emph{cách thức} đặc trưng mà một chiến lược thất bại — chứ không chỉ dừng lại ở việc đếm số lần thất bại.
+
+\section{Các Benchmark hiện có và Phân tích các khoảng trống (Existing Benchmarks and Gap Analysis)}
+\label{sec:gap}
+
+Mục này chuyển hướng quá trình khảo sát sang chính bài toán đánh giá: dựa trên các cơ chế ở Mục~\ref{sec:memory-taxonomy} và các dạng lỗi ở Mục~\ref{sec:failure-taxonomy}, các benchmark hiện tại đang đo lường chúng tốt đến mức nào? Tôi trả lời câu hỏi này bằng cách đặc tả các benchmark theo bảy khía cạnh và áp dụng chúng vào mười hệ thống tiêu biểu, từ đó tạo ra một gap taxonomy — nguồn động lực để đề xuất benchmark mới trong nghiên cứu này.
+
+\subsection{Các khía cạnh so sánh (Comparison Dimensions)}
+
+Tôi định nghĩa bảy khía cạnh so sánh, mỗi khía cạnh được lựa chọn vì quá trình khảo sát cho thấy chúng là yếu tố quyết định việc một benchmark có thể bộc lộ được hành vi của bộ nhớ và tác vụ dài hạn hay không:
+
+\begin{itemize}
+  \item \textbf{Task horizon} --- chiều dài của tương tác và số lượng bước suy luận được yêu cầu.
+  \item \textbf{Memory-centricity} --- liệu benchmark có được thiết kế để gây áp lực chuyên biệt lên bộ nhớ hay không, trái ngược với việc xử lý bộ nhớ như một yếu tố phụ trợ trong khi mục tiêu chính là lập kế hoạch hoặc thực thi.
+  \item \textbf{Multimodal support} --- liệu đầu vào phi văn bản (đặc biệt là hình ảnh) có mang thông tin của tác vụ hay không.
+  \item \textbf{Multilingual support} --- liệu quá trình đánh giá có trải rộng trên nhiều ngôn ngữ hay không, đặc biệt là các ngôn ngữ ngoài tiếng Anh.
+  \item \textbf{Runtime realism} --- liệu agent có tương tác với các công cụ, API hoặc hệ thống thực hay không, trái ngược với một môi trường tổng hợp hoặc môi trường mô phỏng.
+  \item \textbf{Evaluation granularity} --- liệu việc chấm điểm chỉ dựa trên kết quả cuối cùng (final-outcome) hay được phân rã ở cấp độ bước/trajectory.
+  \item \textbf{Failure diagnosis} --- liệu benchmark có phân loại lỗi theo các dạng (mode) cụ thể hay không, thay vì chỉ báo cáo một kết quả đạt/không đạt (pass/fail) duy nhất.
+\end{itemize}
+
+Bảng~\ref{tab:benchmark-matrix} áp dụng các khía cạnh này vào mười benchmark tiêu biểu về tác vụ dài hạn và bộ nhớ của agent được trích xuất từ bộ ngữ liệu được khảo sát.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Mức độ bao phủ của mười benchmark tiêu biểu trên bảy khía cạnh so sánh. Hor.~= horizon; Mem.~= memory-centric; MM~= multimodal; ML~= multilingual; RT~= native runtime; Step~= step/trajectory scoring; Fail.~= failure taxonomy. Y~= yes, P~= partial, N~= no.}
+\label{tab:benchmark-matrix}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Benchmark} & \textbf{Hor.} & \textbf{Mem.} & \textbf{MM} & \textbf{ML} & \textbf{RT} & \textbf{Step} & \textbf{Fail.} \\
+\midrule
+AMA-Bench~\cite{ama-bench-2026}              & Long  & Y & N & N & P & N & Y \\
+MemoryAgentBench~\cite{memoryagentbench-2025} & Long  & Y & N & N & N & P & Y \\
+LoCoMo~\cite{locomo-2025}                    & Long  & Y & Y & N & N & N & P \\
+LongCLI-Bench~\cite{longcli-bench-2026}      & Long  & N & N & N & Y & Y & Y \\
+UltraHorizon~\cite{ultrahorizon-2025}        & Ultra & P & N & N & N & N & Y \\
+AgentLAB~\cite{agentlab-2026}                & Long  & N & N & N & N & P & Y \\
+WildClawBench~\cite{wildclaw-bench-2026}     & Long  & N & Y & Y & Y & P & P \\
+HeroBench~\cite{herobench-2025}              & Long  & N & N & N & N & N & Y \\
+AgentBench~\cite{agentbench-2023}            & Med   & N & N & N & P & N & P \\
+DeepPlanning~\cite{deepplanning-2026}        & Long  & N & N & N & N & N & N \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phân tích chéo giữa các Benchmark (Cross-Benchmark Analysis)}
+
+Khi đọc Bảng~\ref{tab:benchmark-matrix} theo từng cột, ta nhận thấy một sự bao phủ có cấu trúc nhưng lại rất không đồng đều. \textbf{Memory-centricity} là một khía cạnh hiếm hoi: chỉ có AMA-Bench (đo lường khả năng duy trì nhân quả)~\cite{ama-bench-2026}, MemoryAgentBench (đo lường các năng lực tăng tiến qua nhiều lượt)~\cite{memoryagentbench-2025}, và LoCoMo (đo lường bộ nhớ hội thoại dài hạn)~\cite{locomo-2025} được thiết kế xoay quanh bộ nhớ; các benchmark còn lại chỉ xem xét bộ nhớ một cách ngẫu nhiên trong khi tập trung vào việc lập kế hoạch, thực thi hoặc an ninh. \textbf{Multimodality} chỉ giới hạn ở LoCoMo và WildClawBench trong số các benchmark dành cho agent; các benchmark đa phương thức tổng quát như MMMU, MMT-Bench, và LVLM-eHub tuy cung cấp khả năng bao phủ thị giác--ngôn ngữ phong phú nhưng lại là dạng đơn lượt (single-turn) và tách rời khỏi việc đánh giá bộ nhớ hoặc tác vụ dài hạn~\cite{mmmu-2023, mmtbench-2024, lvlmehub-2023}. \textbf{Multilinguality} là khía cạnh thưa thớt nhất trong số tất cả: WildClawBench là benchmark duy nhất thực hiện đánh giá song ngữ~\cite{wildclaw-bench-2026}, trong khi mọi đại diện khác, bao gồm cả benchmark đa phương thức MMBench~\cite{mmbench-2023}, về cơ bản là chỉ hỗ trợ tiếng Anh. \textbf{Runtime realism} xuất hiện trong LongCLI-Bench và WildClawBench, và một phần trong AMA-Bench và AgentBench~\cite{agentbench-2023}. \textbf{Step-level scoring} được cung cấp tường minh nhất bởi LongCLI-Bench~\cite{longcli-bench-2026}, trong khi một vài benchmark khác chỉ báo cáo các kết quả tổng hợp ở cấp độ trajectory. Đáng khuyến khích là \textbf{Failure diagnosis} ngày càng trở nên phổ biến --- UltraHorizon cung cấp một taxonomy phân loại lỗi gồm tám danh mục~\cite{ultrahorizon-2025} và AgentLAB cung cấp một taxonomy về tấn công~\cite{agentlab-2026} --- tuy nhiên mỗi taxonomy lại được thiết kế riêng cho benchmark của chính nó, vì vậy một lỗi quan sát được ở hệ thống này không thể so sánh trực tiếp với lỗi "tương tự" ở một hệ thống khác.
+
+Cần phải ghi nhận rằng WildClawBench là hàng có độ bao phủ tốt nhất trong ma trận: nó kết hợp đầu vào đa phương thức, đánh giá song ngữ và môi trường runtime thực trong một bối cảnh tác vụ dài hạn~\cite{wildclaw-bench-2026}. Tuy nhiên, đây là một benchmark về \emph{quy trình làm việc} (workflow) thực tế --- nó không lấy bộ nhớ làm trung tâm (not memory-centric), không cô lập các hành vi cập nhật bộ nhớ hay tính nhất quán giữa các phiên (cross-session consistency), và không cung cấp một taxonomy phân loại lỗi có khả năng chuyển đổi (transferable failure taxonomy). Do đó, ngay cả benchmark toàn diện nhất hiện tại vẫn bỏ ngỏ chính xác phần giao thoa mà luận văn này hướng tới: đánh giá lấy bộ nhớ làm trung tâm, đồng thời hỗ trợ đa ngữ và đa phương thức, được chấm điểm ở cấp độ stage, và được gán nhãn bằng một taxonomy phân loại lỗi chung.
+
+\subsection{Tổng hợp các Gap (Consolidated Gaps)}
+
+Từ phân tích này, đồ án rút ra năm gap độc lập với nhau. Đồ án chủ ý loại trừ khía cạnh \emph{quy mô} đánh giá thô (số lượng tác vụ), vì việc tăng quy mô là một giới hạn về mặt kỹ thuật hơn là một giới hạn về mặt khái niệm; đóng góp của luận văn này nằm ở khả năng biểu đạt của việc đánh giá (evaluation expressiveness) chứ không nằm ở kích thước dữ liệu.
+
+\begin{enumerate}
+  \item \textbf{Thiếu một khung đánh giá bộ nhớ thống nhất (G1).} Các benchmark hiện tại đánh giá bộ nhớ một cách cô lập, mỗi bên có định dạng tác vụ, số đo và giả định bộ nhớ riêng, do đó các chiến lược ở cấp độ hệ thống phổ biến nhất trong thực tế --- như cửa sổ ngữ cảnh không bộ nhớ (no-memory context windows), truy xuất (retrieval), tóm tắt (summarisation) và trạng thái có cấu trúc (structured state) --- chưa bao giờ được so sánh dưới một giao thức duy nhất. \emph{Hệ quả:} các cải tiến hiệu năng được báo cáo thường phản ánh các đặc điểm riêng biệt của benchmark hơn là năng lực bộ nhớ thực sự.
+  \item \textbf{Đánh giá ở cấp độ bước (step) chưa đủ sâu (G2).} Hầu hết các benchmark chỉ báo cáo các số đo dựa trên kết quả cuối cùng. Vì các trajectory dài hạn thường xuyên bị sụp đổ từ sớm (Mục~\ref{sec:failure-taxonomy}), một điểm số điểm cuối duy nhất không thể cho biết agent đã thất bại ngay lập tức hay đã suýt thành công, cũng như không thể chỉ ra chiến lược bị đổ vỡ ở vị trí nào trong horizon. \emph{Hệ quả:} khả năng định vị lỗi, và do đó là tính giải thích được (interpretability), bị mất đi.
+  \item \textbf{Sự tích hợp đa phương thức và đa ngữ còn hạn chế (G3).} Việc đánh giá bộ nhớ phần lớn là chỉ dùng tiếng Anh và chỉ dùng văn bản. \emph{Hệ quả:} hiệu năng của mô hình bị phóng đại so với các triển khai thực tế, nơi một agent phải ghi nhớ thông tin được trình bày bằng một ngôn ngữ không phải tiếng Anh và nằm trong các hình ảnh.
+  \item \textbf{Đánh giá trên môi trường runtime gốc còn hạn chế (G4).} Hầu hết các benchmark hoạt động trong các môi trường tổng hợp, vì vậy việc ghi nhớ \emph{trạng thái runtime} --- các đầu ra công cụ bị nhiễu, độ trễ, trạng thái phải duy trì qua các lệnh gọi --- hiếm khi được thử thách. \emph{Hệ quả:} các thiết lập tổng hợp có thể không phản ánh đúng hành vi tương tác thực tế.
+  \item \textbf{Độ bao phủ dạng lỗi bị phân mảnh (G5).} Các phân tích lỗi có tồn tại nhưng mang tính đặc thù cho từng benchmark và không có từ vựng chung. \emph{Hệ quả:} các phát hiện không thể tích lũy xuyên suốt các hệ thống, làm hạn chế khả năng gỡ lỗi mang tính hệ thống.
+\end{enumerate}
+
+Bảng~\ref{tab:gap-map} tóm tắt các gap và định hướng thiết kế tương ứng của chúng. Các định hướng này được hiện thực hóa một cách cụ thể thông qua benchmark được trình bày trong phần còn lại của chương này; do đó, phân tích trong mục này không chỉ mang tính mô tả mà chính là đặc tả yêu cầu tường minh cho thiết kế được đề xuất.
+
+\begin{table}[H]
+\centering
+\caption{Bản đồ tổng hợp gap: mỗi gap ánh xạ đến một định hướng thiết kế cụ thể.}
+\label{tab:gap-map}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Gap} & \textbf{Giới hạn} & \textbf{Định hướng thiết kế} \\
+\midrule
+G1 & Không có đánh giá bộ nhớ thống nhất   & Giao thức dùng chung cho các chiến lược bộ nhớ \\
+G2 & Thiếu đánh giá ở cấp độ bước          & Chấm điểm ở cấp độ stage/trajectory \\
+G3 & Hạn chế về đa phương thức + đa ngữ     & Bộ công cụ benchmark đa ngữ, đa phương thức \\
+G4 & Hạn chế về môi trường runtime gốc     & Ghi lại các sự kiện trạng thái runtime (replayed, không phải live) \\
+G5 & Bao phủ lỗi bị phân mảnh               & Một taxonomy phân loại lỗi thống nhất, có thể chuyển đổi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Từ phân tích đến thiết kế.} Phần đầu tiên của chương này, thông qua một cuộc khảo sát hệ thống trên 33 bài báo, đã đưa ra ba kết quả cấu thành nên nền tảng khái niệm cho phương pháp được đề xuất: một taxonomy dưới ba góc nhìn nhằm tổ chức bối cảnh không đồng nhất của bộ nhớ agent; một taxonomy phân tầng định khung lại lỗi dài hạn như một bài toán về độ ổn định trajectory; và một so sánh benchmark để xác định năm gap cụ thể trong việc đánh giá hiện tại. Phần còn lại của chương này sử dụng các gap này như một bản đặc tả yêu cầu để trình bày thiết kế benchmark được đề xuất nhằm giải quyết chúng.
+
+% =====================================================================
+% PART B — BENCHMARK DESIGN
+% =====================================================================
+\section{Mục tiêu Thiết kế và Phát biểu Bài toán}
+\label{sec:design-goals}
+
+Kết quả phân tích gap (gap analysis) tại Mục~\ref{sec:gap} đã đưa ra một đặc tả yêu cầu rõ ràng bao gồm năm gap (G1--G5) mà một bộ benchmark về bộ nhớ có tính biểu đạt cao cần phải giải quyết. Khung đánh giá được đề xuất được tổ chức sao cho mỗi quyết định thiết kế sẽ giải quyết chính xác một trong các gap đó. Bộ benchmark này chủ động \emph{không} tập trung vào việc mở rộng quy mô dữ liệu thuần túy; mục tiêu cốt lõi là nâng cao \emph{tính biểu đạt trong đánh giá} (evaluation expressiveness)---tức là khả năng so sánh các chiến lược một cách công bằng và chỉ ra chính xác điểm thất bại cũng như cách thức thất bại của từng chiến lược. Hai trong số các gap này---bao gồm một hệ thống phân loại dạng lỗi (failure-mode taxonomy) thống nhất, có khả năng chuyển đổi (G5) và việc kết hợp đánh giá đa ngôn ngữ - đa phương thức (multilingual--multimodal) (G3)---chưa từng được giải quyết đồng thời trong bất kỳ bộ benchmark nào trước đây theo khảo sát, và đây chính là đóng góp mới cốt lõi của thiết kế này.
+
+\subsection{Mục tiêu Thiết kế}
+
+Năm nguyên tắc thiết kế dưới đây tương ứng một-đối-một với năm gaps đã được xác định:
+
+\begin{itemize}
+  \item \textbf{Giao thức chiến lược bộ nhớ thống nhất (G1).} Mọi chiến lược bộ nhớ đều tiếp nhận một luồng sự kiện (event stream) hoàn toàn giống nhau, phản hồi các câu hỏi kiểm tra (probes) tương tự nhau theo từng giai đoạn, và được đánh giá dựa trên cùng một bộ chỉ số (metric). Do đó, đối tượng được so sánh ở đây là \emph{chiến lược bộ nhớ} (memory strategy), chứ không phải là một chuỗi xử lý (pipeline) phức tạp đan xen giữa mô hình, lời nhắc (prompt) và các lựa chọn truy xuất dữ liệu (retrieval).
+  \item \textbf{Đánh giá chi tiết theo từng giai đoạn và trajectory (G2).} Mỗi kịch bản thử nghiệm (case) đều được chấm điểm chi tiết theo từng bước (step), giai đoạn (stage) và toàn bộ trajectory thay vì chỉ dựa vào câu trả lời cuối cùng. Điều này giúp định vị chính xác lỗi sai thuộc về năng lực cụ thể nào và nằm ở độ sâu nào trong khoảng thời gian vận hành (horizon).
+  \item \textbf{Đánh giá đa ngôn ngữ và đa phương thức (G3).} Các kịch bản thử nghiệm được thiết kế đan xen giữa tiếng Việt và tiếng Anh, đồng thời tích hợp thêm hình ảnh. Trong đó, nội dung hình ảnh và ngôn ngữ không phải tiếng Anh đóng vai trò truyền tải thông tin thực tế của nhiệm vụ chứ không chỉ mang tính chất minh họa.
+  \item \textbf{Sự kiện trạng thái thời gian chạy (G4).} Các trajectory sẽ bao gồm cả các sự kiện của công cụ (tool) và API đã được \emph{ghi lại}---như các câu truy vấn, các thao tác với tệp tin và phản hồi thu được từ hệ thống. Nhờ vậy, hệ thống có thể kiểm tra khả năng ghi nhớ \emph{trạng thái thời gian chạy} (runtime-state memory) chứ không chỉ dừng lại ở nội dung hội thoại. Các sự kiện này được tái hiện từ các vết thực thi tĩnh (static traces) thay vì chạy trực tiếp trên hệ thống thực tế; do đó bộ benchmark tập trung vào việc kiểm tra bộ nhớ đối với trạng thái hệ thống lúc vận hành, trong khi môi trường thực thi động (live execution environment) sẽ được dành cho các nghiên cứu tiếp theo (Chương~5).
+  \item \textbf{Tích hợp sẵn hệ thống phân loại dạng lỗi (G5).} Mỗi giai đoạn đều đi kèm với một nhãn phân loại, chỉ rõ nguyên nhân gốc rễ (root cause) và biểu hiện cụ thể (manifested mode) của lỗi nếu có. Điều này giúp biến \emph{cách thức} thất bại của một chiến lược trở thành một kết quả đầu ra quan trọng và có thể đo lường được.
+\end{itemize}
+
+\subsection{Phát biểu Bài toán}
+
+Một kịch bản thử nghiệm (case) được định nghĩa là một luồng các sự kiện $E = (e_1, \dots, e_T)$---bao gồm tin nhắn từ người dùng, hành động của agent, và các cuộc gọi công cụ hoặc API---theo sau là một nhiệm vụ cuối cùng $q$ kèm theo đặc tả cấu trúc của kết quả đầu ra. Agent sẽ xử lý luồng dữ liệu này một cách tuần tự tăng dần; trong quá trình đó, agent phải phản hồi các câu hỏi kiểm tra (\emph{probes}) được cài cắm đan xen, và ở giai đoạn cuối phải đưa ra kết quả dự đoán $\hat{y}$ tuân thủ đúng lược đồ cấu trúc câu trả lời (answer schema) cũng như các ràng buộc về mặt định dạng. Khoảng thời gian vận hành (horizon) $T$ tương ứng với chiều dài của luồng sự kiện.
+
+Một điểm mấu chốt là cần phân biệt rõ ràng giữa năng lực bộ nhớ (memory) và khả năng xử lý ngữ cảnh dài (long context)~\cite{memoryagentbench-2025}: thông tin xuất hiện ở giai đoạn đầu phải được duy trì để tác động đến các probe phía sau cũng như câu trả lời cuối cùng. Đồng thời, một số dữ kiện có thể \emph{thay đổi} trong suốt trajectory (ví dụ: một giá trị được đưa ra ở đầu luồng nhưng sau đó lại được điều chỉnh), do đó mục tiêu đánh giá chính là trạng thái bộ nhớ \emph{hiện tại} chứ không phải là bản ghi lịch sử thô (raw transcript). Với cách phát biểu này, "tính nhất quán trên khoảng thời gian dài" (long-horizon consistency) được cụ thể hóa bằng khả năng trả lời chính xác một probe bất kể vị trí của nó nằm sâu bao nhiêu trong trajectory; và "khả năng cập nhật bộ nhớ" (memory update) được cụ thể hóa bằng việc phản hồi dựa trên giá trị mới nhất sau khi thay đổi thay vì một giá trị đã cũ. Hai đặc tính này---vốn là những năng lực chưa được chú trọng đúng mức đã được chỉ ra ở Chương~2---chính là những gì mà hệ thống phân loại năng lực dưới đây sẽ giúp đo lường một cách chính xác.
+\section{Phân loại năng lực cho test case và Cấu trúc test case}
+\label{sec:schema}
+
+\subsection{Phân loại Năng lực Bộ nhớ cho test case}
+
+Hành vi cần đo lường được chia nhỏ thành năm năng lực cốt lõi, mỗi năng lực sẽ là mục tiêu đánh giá của một giai đoạn (stage). Tập hợp này được cụ thể hóa dựa trên các năng lực đã được kiểm chứng từ bộ AMA-Bench~\cite{ama-bench-2026} và được mở rộng thêm khả năng theo dõi ràng buộc (constraint tracking):
+
+\begin{itemize}
+  \item \textbf{Recall (Truy xuất)} --- Truy xuất lại một dữ kiện đã được nêu trước đó mà không có sự thay đổi.
+  \item \textbf{Causal (Suy luận nhân quả)} --- Liên kết thông tin chứng cứ qua nhiều sự kiện (suy luận đa bước - multi-hop hoặc suy luận điều kiện tiên quyết).
+  \item \textbf{State-update (Cập nhật trạng thái)} --- Phản hồi một giá trị đã bị \emph{thay đổi} (update) trong suốt trajectory.
+  \item \textbf{Abstraction (Trừu tượng hóa)} --- Tổng hợp nhiều sự kiện thành một bản tóm tắt ở cấp độ cao hơn.
+  \item \textbf{Constraint-tracking (Theo dõi ràng buộc)} --- Duy trì một chỉ thị (ví dụ: quy tắc định dạng kết quả đầu ra) luôn ở trạng thái kích hoạt trong suốt horizon và áp dụng chỉ thị đó ở bước cuối cùng.
+\end{itemize}
+
+\paragraph{Mối quan hệ với hệ thống phân loại ba góc nhìn (three-lens taxonomy).} Các năng lực này không được lựa chọn một cách ngẫu nhiên, mà nhằm mục đích giúp hệ thống phân loại ba góc nhìn tại Mục~\ref{sec:memory-taxonomy} có thể đo lường được thông qua phương pháp đánh giá hộp đen (black-box evaluation). Ba góc nhìn này được bao phủ bởi hai trục thiết kế trực giao.Góc nhìn \emph{Forms} (Hình thức: cấp độ token / tham số / tiềm ẩn) liên quan đến cơ chế biểu diễn nội bộ và không thể quan sát được từ bên ngoài hệ thống; thay vào đó, nó được hiện thực hóa thông qua trục \emph{chiến lược} (bốn chiến lược bộ nhớ tại Mục~\ref{sec:strategies}). Tại đây, các chiến lược này đóng vai trò là các hình thức bộ nhớ ở cấp độ hệ thống---bao gồm cửa sổ ngữ cảnh thô (raw window), kho lưu trữ ngoài (external store), bản tóm tắt nén (compressed summary), và trạng thái có cấu trúc (structured state)---và nghiên cứu này không đưa ra giả định nào về việc lưu trữ tham số hay lưu trữ tiềm ẩn bên trong mô hình. Lăng kính \emph{Functions} (Chức năng: dữ kiện / trải nghiệm / làm việc) và lăng kính \emph{Dynamics} (Động lực: hình thành / tiến hóa / truy xuất) đều mang tính chất hành vi và được bao phủ bởi trục \emph{năng lực}: 5 năng lực được chọn để bao quát toàn bộ 3 Forms và 3 Dynamics (Bảng~\ref{tab:capability-map}), đồng thời mỗi năng lực sẽ liên kết trực tiếp với một dạng lỗi (failure mode) từ Mục~\ref{sec:failure-taxonomy}. Cần lưu ý rằng mối tương quan này là một \emph{cơ sở lý luận thiết kế} (design rationale) được thiết lập trong quá trình xây dựng hệ thống thay vì là một hệ quả suy diễn tiên nghiệm (a-priori derivation); trong đó cả hai năng lực abstraction và constraint-tracking đều thuộc về chức năng bộ nhớ làm việc (working-memory function).
+
+\begin{table}[H]
+\centering
+\caption{Ánh xạ giữa Năng lực $\leftrightarrow$ Ba lăng kính, đi kèm với dạng lỗi (failure mode) tương ứng.}
+\label{tab:capability-map}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Capability} & \textbf{Function} & \textbf{Dynamics} & \textbf{Anchored failure mode} \\
+\midrule
+Recall              & Factual      & Retrieval                 & Attention dilution \\
+Causal              & Experiential & Retrieval + composition   & Cascading failure \\
+State-update        & Working      & Evolution                 & Regression \\
+Abstraction         & Working      & Formation                 & Stalling \\
+Constraint-tracking & Working      & Formation $\rightarrow$ Retrieval & Regression \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cấu trúc test case (Test-Case Schema)}
+
+Mỗi kịch bản thử nghiệm (case) là một đối tượng JSON được kiểm định dựa trên một schema cố định; cấu trúc cơ bản của đối tượng này được thể hiện dưới đây.
+
+{\footnotesize
+\begin{verbatim}
+{
+  "case_id": "case-001",
+  "source": { "benchmark": "AMA-Bench", "orig_id": 60,
+              "license": "MIT" },
+  "meta": { "capabilities": ["recall","state_update", ...],
+            "languages": ["en","vi"],
+            "modalities": ["text","image"], "horizon": 29 },
+  "task": {
+    "goal": { "text": "...", "lang": "vi" },
+    "output_spec": { "format": "json",
+                     "answer_schema": {...},
+                     "constraints": ["..."] },
+    "final_answer": { "answer": {...},
+                      "fields": [ {"key":"...",
+                                   "match":"semantic","weight":2} ] }
+  },
+  "events": [ { "event_id":"e1", "turn_ref":[0],
+                "type":"api", "speaker":"agent",
+                "language":"en", "modality":"text",
+                "content":"...", "media":null,
+                "runtime":{"tool":"...","args":{...},
+                           "response":"...","status":"ok"} } ],
+  "stages": [ { "stage_id":"s1", "capability":"recall",
+                "covers_events":["e8","e16"],
+                "probe": {"question":"...","lang":"vi",
+                          "answer_schema":{...}},
+                "ground_truth": { "answer":{...},
+                  "fields":[ {"key":"...","match":"exact",
+                              "evidence_events":["e8"],
+                              "weight":1,"critical":false} ] },
+                "failure_if_wrong":
+                    {"root_cause":"memory_degradation",
+                     "manifested":"attention_dilution"} } ],
+  "evaluation": { "granularity":["step","stage","trajectory"],
+                  "fail_threshold":0.5 },
+  "failure_tags": ["attention_dilution","regression", ...]
+}
+\end{verbatim}
+}
+
+Thiết kế cốt lõi nằm ở việc tách biệt hai cấu trúc quan trọng. Mảng \texttt{events} chứa toàn bộ luồng sự kiện tăng dần (mỗi lượt tương ứng với một sự kiện) và xác định chiều dài của horizon; các trường \texttt{language}, \texttt{modality}, \texttt{media}, và \texttt{runtime} trong từng sự kiện sẽ mang các tín hiệu đa ngôn ngữ, đa phương thức và trạng thái thời gian chạy (G3/G4). Trong khi đó, mảng \texttt{stages} đóng vai trò là một \emph{lớp phủ chấm điểm thưa} (sparse scoring overlay): mỗi stage sẽ chỉ định năng lực mà nó hướng tới, các sự kiện mà nó phụ thuộc (\texttt{covers\_events}, và \texttt{evidence\_events} theo từng trường dữ liệu), một câu hỏi kiểm tra (probe) được đưa ra ở giữa trajectory, dữ liệu chuẩn (ground truth) ở cấp độ trường thông tin, và một nhãn phân loại lỗi (failure label). Việc tách biệt luồng sự kiện dày đặc khỏi các stage chấm điểm thưa cho phép một trajectory đơn lẻ có thể bị kiểm tra (probe) ở nhiều độ sâu khác nhau mà không cần sao lặp nội dung, đồng thời cho phép mỗi probe khai báo chính xác câu trả lời của nó phụ thuộc vào những sự kiện cụ thể nào trước đó---đây chính là yếu tố giúp định vị chính xác vị trí xảy ra lỗi sai.
+
+Bảng~\ref{tab:schema-spec} đặc tả chi tiết từng trường của schema theo phong cách của một tài liệu kỹ thuật mô tả API: bao gồm kiểu dữ liệu, tính bắt buộc và vai trò của trường đó. Các trường được nhóm theo đối tượng quản lý, và tên trường trong từng nhóm được viết ở dạng tương đối so với đối tượng đó (ví dụ: trường \texttt{horizon} nằm trong \emph{đối tượng \texttt{meta}} tương ứng với khóa \texttt{meta.horizon}); dấu tích chọn ở cột \emph{Req.} biểu thị trường bắt buộc phải xuất hiện để một case được tính là hợp lệ khi kiểm định.
+
+\begingroup
+\setlength{\parskip}{0pt}
+\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.8cm} l c >{\raggedright\arraybackslash}p{6.4cm}@{}}
+\caption{Schema test case: đặc tả chi tiết của từng trường dữ liệu (kiểu, tính bắt buộc, vai trò).}
+\label{tab:schema-spec}\\
+\toprule
+\textbf{Field} & \textbf{Type} & \textbf{Req.} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\textit{Bảng~\thetable\ (tiếp theo)}}\\
+\toprule
+\textbf{Field} & \textbf{Type} & \textbf{Req.} & \textbf{Description} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\multicolumn{4}{@{}p{13cm}@{}}{\textbf{Top-level object (Đối tượng cấp cao nhất)}}\\
+\texttt{case\_id}      & string  & \checkmark & Mã định danh duy nhất cho kịch bản thử nghiệm. \\
+\texttt{source}        & object  & \checkmark & Nguồn gốc dữ liệu: \texttt{benchmark}, \texttt{orig\_id}, \texttt{license}. \\
+\texttt{meta}          & object  & \checkmark & Siêu dữ liệu (metadata) của kịch bản thử nghiệm (xem chi tiết phía dưới). \\
+\texttt{task}          & object  & \checkmark & Nhiệm vụ cuối cùng: mục tiêu, đặc tả đầu ra, và câu trả lời cuối cùng được chấm điểm. \\
+\texttt{events}        & array   & \checkmark & Luồng sự kiện tăng dần dày đặc; xác định horizon. \\
+\texttt{stages}        & array   & \checkmark & Lớp phủ chấm điểm thưa chứa các điểm kiểm tra (probe points). \\
+\texttt{evaluation}    & object  & \checkmark & Cấu hình chấm điểm: \texttt{granularity}, \texttt{fail\_threshold}. \\
+\texttt{failure\_tags} & string[]&            & Tập hợp tất cả các dạng lỗi biểu hiện (manifested failure modes) của mọi stage. \\
+\addlinespace
+\multicolumn{4}{@{}p{13cm}@{}}{\textbf{\texttt{meta} object (Đối tượng siêu dữ liệu)}}\\
+\texttt{capabilities} & string[] & \checkmark & Các năng lực mà kịch bản này kiểm tra. \\
+\texttt{languages}    & string[] & \checkmark & Các ngôn ngữ xuất hiện (\texttt{en}, \texttt{vi}). \\
+\texttt{modalities}   & string[] & \checkmark & Các phương thức xuất hiện (\texttt{text}, \texttt{image}). \\
+\texttt{horizon}      & int      & \checkmark & Số lượng sự kiện $T$ trong luồng dữ liệu. \\
+\addlinespace
+\multicolumn{4}{@{}p{13cm}@{}}{\textbf{\texttt{task} object (Đối tượng nhiệm vụ)}}\\
+\texttt{goal}         & object  & \checkmark & Chỉ thị cuối cùng (\texttt{text}, \texttt{lang}). \\
+\texttt{output\_spec} & object  & \checkmark & Đặc tả đầu ra: định dạng \texttt{format} (\texttt{json}/\texttt{text}), cấu trúc \texttt{answer\_schema}, và các ràng buộc \texttt{constraints} cần duy trì trong suốt horizon. \\
+\texttt{final\_answer}& object  & \checkmark & Câu trả lời chuẩn (gold final answer) cùng các trường (\texttt{fields}) được chấm điểm. \\
+\addlinespace
+\multicolumn{4}{@{}p{13cm}@{}}{\textbf{Event object (Đối tượng sự kiện)} --- phần tử của mảng \texttt{events}}\\
+\texttt{event\_id} & string       & \checkmark & Mã định danh duy nhất cho sự kiện. \\
+\texttt{turn\_ref} & int[]        &            & (Các) chỉ số (index) của lượt hội thoại gốc làm nguồn phát sinh sự kiện. \\
+\texttt{type}      & enum         & \checkmark & Phân loại: \texttt{user} / \texttt{agent} / \texttt{api} / \texttt{action}. \\
+\texttt{speaker}   & enum         & \checkmark & Đối tượng phát ngôn: \texttt{user} / \texttt{agent}. \\
+\texttt{language}  & enum         & \checkmark & Ngôn ngữ sử dụng: \texttt{en} / \texttt{vi} (xác định theo từng sự kiện; hỗ trợ hiện tượng trộn mã ngôn ngữ - code-switching). \\
+\texttt{modality}  & enum         & \checkmark & Phương thức hiển thị: \texttt{text} / \texttt{image}. \\
+\texttt{content}   & string       & \checkmark & Nội dung văn bản của sự kiện. \\
+\texttt{media}     & object/null  &            & Tài nguyên hình ảnh (\texttt{path}, \texttt{caption}) khi trường \texttt{modality}=\texttt{image}. \\
+\texttt{runtime}   & object/null  &            & Trạng thái thời gian chạy được ghi lại (và tái hiện): \texttt{tool}, \texttt{args}, \texttt{response}, \texttt{status}---mô phỏng lại chứ không thực thi trực tiếp (G4). \\
+\addlinespace
+\multicolumn{4}{@{}p{13cm}@{}}{\textbf{Stage object (Đối tượng giai đoạn)} --- phần tử của mảng \texttt{stages}}\\
+\texttt{stage\_id}        & string  & \checkmark & Mã định danh duy nhất cho giai đoạn. \\
+\texttt{capability}       & enum    & \checkmark & Năng lực kiểm tra: \texttt{recall} / \texttt{causal} / \texttt{state\_update} / \texttt{abstraction} / \texttt{constraint\_tracking}. \\
+\texttt{covers\_events}   & string[]& \checkmark & Danh sách mã định danh của các sự kiện mà giai đoạn này phụ thuộc vào. \\
+\texttt{probe}            & object  & \checkmark & Câu hỏi ở giữa trajectory (\texttt{question}, \texttt{lang}, \texttt{answer\_schema}). \\
+\texttt{ground\_truth}    & object  & \checkmark & Câu trả lời chuẩn (\texttt{answer}) cùng các trường (\texttt{fields}) được chấm điểm. \\
+\texttt{failure\_if\_wrong}& object & \checkmark & Nhãn phân loại lỗi khi phản hồi sai: \texttt{root\_cause} + \texttt{manifested}. \\
+\addlinespace
+\multicolumn{4}{@{}p{13cm}@{}}{\textbf{Field object (Đối tượng trường dữ liệu)} --- phần tử của \texttt{ground\_truth.fields} / \texttt{final\_answer.fields}}\\
+\texttt{key}              & string  & \checkmark & Tên trường dữ liệu của câu trả lời đang được chấm điểm. \\
+\texttt{match}            & enum    & \checkmark & Phương thức khớp dữ liệu: \texttt{exact} / \texttt{contains} / \texttt{semantic} / \texttt{set\_exact} / \texttt{set\_contains} / \texttt{set\_semantic}. \\
+\texttt{evidence\_events}& string[]&            & Các sự kiện minh chứng trực tiếp cho giá trị chuẩn (là tập con của \texttt{covers\_events}). \\
+\texttt{weight}           & number  & \checkmark & Trọng số của trường dữ liệu trong công thức tính điểm trung bình có trọng số của giai đoạn. \\
+\texttt{critical}         & bool    &            & Nếu nhận giá trị true, một kết quả sai tại trường này sẽ làm thất bại toàn bộ giai đoạn mà không tính điểm thành phần (partial credit). \\
+\end{longtable}
+\endgroup
+
+\section{Phương thức và Cấp độ Đánh giá}
+\label{sec:protocol}
+
+Quy trình chấm điểm được thực hiện theo hướng từ dưới lên (bottom-up) qua ba cấp độ, tương ứng với cấu trúc bước (step) $\rightarrow$ giai đoạn (stage) $\rightarrow$ trajectory đã được giới thiệu khái quát tại Mục~\ref{sec:overview}.
+
+\begin{itemize}
+  \item \textbf{Cấp độ bước (Step).} Mỗi trường dữ liệu chuẩn (ground-truth field) được chấm điểm trong khoảng $[0,1]$ dựa trên một trong sáu phương thức khớp dữ liệu (match types). Trong đó có bốn phương thức mang tính định tính (deterministic): \texttt{exact} và \texttt{contains} dành cho các giá trị đơn lẻ, cùng các biến thể dạng tập hợp là \texttt{set\_exact} và \texttt{set\_contains} (chấp nhận tính điểm thành phần - partial credit theo công thức $|\text{correct} \cap \text{gold}| / |\text{gold}|$). Hai phương thức còn lại, \texttt{semantic} và \texttt{set\_semantic}, được chấm điểm bởi một LLM trọng tài (LLM judge) cố định đối với những câu trả lời không thể đánh giá tính chính xác bằng cách so khớp chuỗi ký tự thông thường. Việc giới hạn trọng tài LLM chỉ áp dụng cho các biến thể ngữ nghĩa (semantic) giúp giữ cho chi phí đánh giá ở mức thấp và đảm bảo khả năng tái lập kết quả ở mức cao.
+  \item \textbf{Cấp độ giai đoạn (Stage).} Điểm của một stage là trung bình cộng có trọng số của các trường dữ liệu thành phần trong stage đó. Một stage chỉ được tính là \emph{vượt qua} (pass) nếu điểm số đạt mức ngưỡng (mặc định 0.5, có thể cấu hình riêng từng stage) \emph{đồng thời} không có trường dữ liệu nào được đánh dấu \texttt{critical} bị làm sai---do đó một lỗi sai mang tính quyết định, chẳng hạn như phản hồi một giá trị cũ đã hết hạn (stale value) trong một probe kiểm tra cập nhật trạng thái (state-update), sẽ khiến toàn bộ stage đó bị tính là thất bại bất kể hệ thống có đạt điểm thành phần ở các vị trí khác hay không.
+  \item \textbf{Cấp độ Trajectory.} Điểm của trajectory được tính bằng trung bình cộng điểm số của các stage, kết hợp với điểm số của câu trả lời cuối cùng (final answer) được chấm điểm độc lập.
+\end{itemize}
+
+Vì mỗi stage đều chỉ rõ năng lực kiểm tra lẫn vị trí cụ thể trong horizon, kết quả điểm số có thể được tổng hợp theo hai trục: theo năng lực (capability), để tạo ra lược đồ năng lực (capability profile) của một chiến lược; và theo từng phần ba của horizon (giai đoạn đầu / giữa / cuối), để tạo ra đường cong biểu diễn tính nhất quán theo độ sâu ngữ cảnh (consistency-by-depth curve). Hai hình thức tổng hợp dữ liệu này chính là nội dung được trình bày trong phần phân tích thực nghiệm tại Chương~4, và điều này chỉ khả thi khi việc chấm điểm được xử lý chi tiết ở cấp độ stage thay vì chỉ đánh giá trên câu trả lời cuối cùng.
+
+\section{Định danh Lỗi, Thiết kế Đa ngôn ngữ và Đa phương thức}
+\label{sec:failure-attr}
+
+\subsection{Định danh Dạng Lỗi (Failure-Mode Attribution)}
+
+Không có bộ benchmark nào trong các nghiên cứu khảo sát coi các dạng lỗi (failure modes) là một kết quả đầu ra quan trọng và có nhãn phân loại rõ ràng; việc hiện thực hóa điều này chính là một trong hai đóng góp mới cốt lõi của thiết kế đề xuất. Hệ thống phân loại tại Mục~\ref{sec:failure-taxonomy} được đưa trực tiếp vào schema: trường \texttt{failure\_if\_wrong} của mỗi stage đều chỉ rõ cả \textbf{nguyên nhân gốc rễ} (root cause)---bao gồm \emph{memory degradation} (suy giảm bộ nhớ), \emph{planning instability} (lập kế hoạch bất ổn), hoặc \emph{execution fragility} (thực thi lỏng lẻo)---và \textbf{dạng lỗi biểu hiện} (manifested mode)---bao gồm \emph{stalling} (trì trệ), \emph{regression} (thoái lui), \emph{cascading failure} (lỗi dây chuyền), hoặc \emph{attention dilution} (loãng sự chú ý). Khi một stage thất bại, nhãn tương ứng sẽ được xuất ra, và trường \texttt{failure\_tags} của một kịch bản thử nghiệm (case) sẽ là tập hợp tất cả các manifested modes từ các stage thành phần của nó.
+
+Cơ chế này chuyển đổi bản chất của quá trình đánh giá từ câu hỏi "một chiến lược thất bại bao nhiêu lần" thành "\emph{chiến lược đó thường thất bại theo cách thức đặc trưng nào}". Vì mỗi năng lực đã được thiết kế để gắn chặt với một dạng lỗi nhất định (Bảng~\ref{tab:capability-map}), các nhãn phân loại này sẽ mô tả trực tiếp cấu trúc chẩn đoán được định sẵn của bộ benchmark thay vì là một chẩn đoán mang tính suy diễn; Chương~4 sẽ chỉ ra rằng các lược đồ lỗi (failure profiles) thu được của mỗi chiến lược có sự phân tách rõ rệt, đây là minh chứng cho thấy cấu trúc thiết kế này có ý nghĩa cao về mặt chẩn đoán hệ thống.
+
+\subsection{Thiết kế Đa ngôn ngữ và Đa phương thức}
+
+Việc kết hợp giữa nội dung không phải tiếng Anh (tiếng Việt) và dữ liệu thị giác là khoảng trống lớn nhất trong các bộ benchmark được khảo sát (Mục~\ref{sec:gap}), và việc lấp đầy khoảng trống này chính là đóng góp mới cốt lõi thứ hai.
+
+\begin{itemize}
+  \item \textbf{Song ngữ Việt/Anh.} Mỗi case đều thiết kế đan xen hai ngôn ngữ, bao gồm cả hiện tượng trộn mã ngôn ngữ (code-switching) ngay trong cùng một sự kiện; toàn bộ 40 cases đều chứa cả nội dung tiếng Anh và tiếng Việt. Điểm mấu chốt là nội dung tiếng Việt đóng vai trò \emph{chịu tải thông tin} (load-bearing)---nghĩa là các dữ kiện và ràng buộc được tuyên bố bằng tiếng Việt bắt buộc phải được sử dụng để trả lời các probe phía sau---chứ không phải chỉ là bản dịch mang tính chất minh họa cho nội dung tiếng Anh.
+  \item \textbf{Đa phương thức (Multimodal).} Các sự kiện hình ảnh (image events) sẽ chứa một đường dẫn tài nguyên tệp và một chuỗi văn bản mô tả (caption), đồng thời một tập hợp con các probe được thiết kế ở dạng \emph{chỉ áp dụng cho hình ảnh} (image-only): câu trả lời của chúng (ví dụ: văn bản in trên một tấm biển) chỉ có thể khai thác được từ các điểm ảnh (pixels), chứ không thể tìm thấy trong caption hay các đoạn văn bản xung quanh. Thử nghiệm này nhằm đánh giá xem một chiến lược bộ nhớ có thực sự \emph{lưu giữ chính hình ảnh đó hay không}, thay vì chỉ lưu trữ một văn bản đại diện (textual proxy) cho bức ảnh. Phiên bản phát hành hiện tại chứa 53 sự kiện hình ảnh phân bổ trong 10 case.
+\end{itemize}
+
+\section{Xây dựng Dữ liệu}
+\label{sec:data}
+
+Các kịch bản thử nghiệm (cases) không được biên soạn mới hoàn toàn từ đầu. Chúng được chuyển đổi từ ba bộ benchmark tĩnh có nguồn mở với giấy phép cho phép sử dụng tự do: \textbf{AMA-Bench} (quỹ đạo hoạt động của agent - agentic trajectories, giấy phép MIT)~\cite{ama-bench-2026}, \textbf{LongMemEval} (hội thoại qua nhiều phiên - multi-session dialogue, giấy phép MIT)~\cite{longmemeval-2024}, và \textbf{LoCoMo} (hội thoại dài có kèm hình ảnh, giấy phép CC~BY-NC)~\cite{locomo-2025}. Việc tái sử dụng tài liệu nguồn đã qua kiểm định giúp các case gắn liền với các kịch bản tương tác thực tế, đồng thời giúp tập trung nguồn lực thiết kế vào công đoạn \emph{tái cấu trúc đo lường} (re-instrumentation)---tức là chuyển đổi mỗi nguồn dữ liệu thành định dạng luồng sự kiện kết hợp với các stage (event-stream-plus-stages) theo yêu cầu của schema.
+
+Quy trình chuyển đổi dữ liệu (Hình~\ref{fig:datapipe}) loại bỏ các cặp câu hỏi--đáp một bước (single-shot) nguyên bản và xây dựng lại từng trajectory: hệ thống phân tách dữ liệu nguồn thành một luồng sự kiện có thứ tự; chèn các stage phân loại theo năng lực đi kèm với dữ liệu chuẩn ở cấp độ trường thông tin và các con trỏ \texttt{evidence\_events}; bổ sung các ràng buộc về định dạng đầu ra và các tình huống cố ý \emph{thay đổi} thông tin một cách tự nhiên (để có thể kiểm tra năng lực state-update); đan xen nội dung tiếng Việt chịu tải thông tin; liên kết tài sản hình ảnh với các sự kiện hình ảnh; và gắn nhãn phân loại lỗi cho từng stage. Một bộ kiểm định schema (schema validator) sau đó sẽ thực thi kiểm tra tính toàn vẹn tham chiếu (chứng cứ của mỗi trường phải là tập con của các sự kiện được bao phủ trong stage, và tất cả các sự kiện được tham chiếu phải tồn tại thực tế), độ bao phủ của năng lực và horizon, cũng như tính nhất quán của nhãn, trước khi kịch bản thử nghiệm được chấp nhận đưa vào hệ thống.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{data_construction}
+\caption{Quy trình xây dựng dữ liệu: ba nguồn dữ liệu có giấy phép mở được loại bỏ phần câu hỏi-đáp (QA) nguyên bản và được tái cấu trúc đo lường thành các kịch bản thử nghiệm hợp lệ theo schema (luồng sự kiện + các stage phân loại theo năng lực + các nhãn chú thích đa ngôn ngữ/đa phương thức/phân loại lỗi), được kiểm soát nghiêm ngặt bởi một bộ kiểm định schema (schema validator).}
+\label{fig:datapipe}
+\end{figure}
+
+Phiên bản phát hành hiện tại bao gồm \textbf{40 cases} (15 từ AMA-Bench, 15 từ LongMemEval, 10 từ LoCoMo) với \textbf{288 stages} trải dài trên khoảng \textbf{1{,}400 sự kiện}. Tình trạng giấy phép hỗn hợp (MIT và CC~BY-NC) được ghi nhận cụ thể trên từng case và hoàn toàn tương thích với mục đích sử dụng trong nghiên cứu học thuật; các case phái sinh từ nguồn LoCoMo thương mại hạn chế (non-commercial) được gắn gắn cờ cảnh báo tương ứng.
+\section{Chiến lược Bộ nhớ và Hệ thống Thử nghiệm (Evaluation Harness)}
+\label{sec:strategies}
+
+Bộ benchmark này thực hiện so sánh giữa các \emph{chiến lược} (strategies) chứ không so sánh các cấu trúc biểu diễn thô: một chiến lược được định nghĩa là một chính sách (policy) mà tại mỗi điểm probe, nó sẽ chuyển đổi các sự kiện đã ghi nhận cho đến thời điểm đó thành một ngữ cảnh có giới hạn (bounded context) để cung cấp cho mô hình thử nghiệm. Bốn chiến lược đã được hiện thực hóa, được lựa chọn để minh chứng cho các hình thức bộ nhớ ở cấp độ hệ thống đã thảo luận tại Mục~\ref{sec:memory-taxonomy} (Hình~\ref{fig:strategies}). Cả bốn chiến lược này đều tiếp nhận một luồng sự kiện hoàn toàn giống nhau và phản hồi các probe tương tự nhau; chúng chỉ khác nhau ở chỗ \emph{nội dung dữ liệu} nào được giữ lại để chuyển tiếp về sau.
+
+\begin{itemize}
+  \item \textbf{No-memory (Không bộ nhớ)} chỉ hiển thị một cửa sổ ngữ cảnh gần nhất gồm $K$ sự kiện cuối cùng (default $K = 12$). Chiến lược này không sở hữu kho lưu trữ lâu dài và đóng vai trò là mốc cơ sở cho việc quên thông tin (forgetting baseline)---bất kỳ thông tin nào cũ hơn phạm vi cửa sổ này đều không thể khôi phục.
+  \item \textbf{Retrieval (Truy xuất)} thực hiện nhúng (embed) mỗi sự kiện thành một vector bằng một mô hình embedding cố định và lưu trữ chúng trong một kho lưu trữ trên bộ nhớ (in-memory store); tại mỗi điểm probe, chiến lược này sẽ truy xuất top-$k$ sự kiện có độ tương đồng cosine (cosine similarity) cao nhất với probe đó, trong đó $k = \mathrm{clamp}(\lfloor 0.2H \rceil, 4, 10)$ được điều chỉnh tỷ lệ theo chiều dài horizon $H$. Đây chính là mô hình bộ nhớ RAG kinh điển.
+  \item \textbf{Summary (Tóm tắt)} duy trì một bản tóm tắt cuốn chiếu (rolling summary) duy nhất, nén luồng sự kiện thành một bản tóm tắt vận hành sau mỗi sáu sự kiện và chuyển tiếp bản tóm tắt đó thay cho dữ liệu lịch sử thô. Chiến lược này đánh đổi thông tin chi tiết để lấy một bộ nhớ có kích thước giới hạn nhưng luôn hiện hữu.
+  \item \textbf{Update (Cập nhật)} duy trì một trạng thái bộ nhớ (memory-state) dạng JSON có cấu trúc và liên tục được hiệu chỉnh khi có sự kiện mới đến---bao gồm việc chèn thêm các dữ kiện mới, ghi đè lên các dữ kiện bị thay đổi và loại bỏ các dữ kiện lỗi thời---nhờ vậy, các mâu thuẫn và điều chỉnh thông tin được giải quyết triệt để thành một trạng thái hiện tại duy nhất thay vì bị tích tụ lại.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{memory_strategies}
+\caption{Bốn chiến lược bộ nhớ. Tất cả các chiến lược đều tiêu thụ cùng một luồng sự kiện giống nhau nhưng khác nhau ở chính sách chuyển đổi luồng sự kiện đó thành ngữ cảnh giới hạn để cung cấp cho mô hình thử nghiệm tại mỗi probe: một cửa sổ gần nhất, truy xuất top-$k$ theo cosine, một bản tóm tắt cuốn chiếu, hoặc một đối tượng trạng thái hiện tại có cấu trúc.}
+\label{fig:strategies}
+\end{figure}
+
+\subsection{Hệ thống Thử nghiệm (Evaluation Harness)}
+
+Mỗi bộ ba dữ liệu bao gồm (case, strategy, model) sẽ định nghĩa một trajectory cụ thể; hệ thống thử nghiệm sẽ thực thi trajectory này theo từng probe, áp dụng giao thức chấm điểm tại Mục~\ref{sec:protocol} và xuất ra các bản ghi theo từng stage để phục vụ cho phần phân tích tại Chương~4. Ba giải pháp kỹ thuật dưới đây giúp đảm bảo các lượt chạy thử nghiệm có khả năng tái lập cao và thân thiện với các tài khoản sử dụng tài nguyên miễn phí (free-tier): sử dụng một luồng xử lý (thread pool) đi kèm bộ giới hạn tần suất gọi API \emph{theo từng nhà cung cấp} (per-provider rate limiter), nhờ vậy nhiều mô hình có thể chạy đồng thời mà không vượt quá hạn ngạch (quota) yêu cầu của bất kỳ nhà cung cấp đơn lẻ nào; cơ chế lưu điểm kiểm tra và khôi phục (checkpoint-and-resume) ở cấp độ trajectory, giúp một lượt chạy bị gián đoạn có thể tiếp tục thực thi thay vì phải khởi động lại từ đầu; và một mô hình trọng tài (judge model) cố định được giữ nguyên cho mọi mô hình thử nghiệm, đảm bảo yếu tố biến đổi duy nhất trong phép so sánh là chiến lược bộ nhớ (và cấu trúc mô hình nền tảng backbone model trong Chương~4). Các phương thức khớp dữ liệu định tính được tính toán nội bộ tại máy cục bộ và chỉ có các trường ngữ nghĩa (semantic fields) mới gọi đến mô hình trọng tài, giúp giữ cho chi phí của một lượt quét toàn bộ dữ liệu ở mức rất nhỏ.
+
+\section{Độ bao phủ Thiết kế (Design Coverage)}
+\label{sec:coverage}
+
+Thiết kế hiện tại có thể được kiểm chứng dựa trên các yêu cầu đã đặt ra ban đầu. Bảng~\ref{tab:gap-coverage} ánh xạ mỗi gap trong số năm 5 gaps từ Mục~\ref{sec:gap} tới nguyên tắc thiết kế giải quyết nó và tính năng schema cụ thể hiện thực hóa nó. Mọi gap đều được trả lời bằng một tính năng cụ thể, có thể kiểm tra được của định dạng case hoặc hệ thống thử nghiệm; hai hàng biểu thị tính mới (G3 và G5) là các tính năng hoàn toàn vắng bóng trong tất cả các bộ benchmark trước đây được khảo sát.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Ánh xạ: Gap $\rightarrow$ nguyên tắc thiết kế $\rightarrow$ tính năng cụ thể.}
+\label{tab:gap-coverage}
+\begin{tabular}{lp{4.3cm}p{4.6cm}}
+\toprule
+\textbf{Gap} & \textbf{Nguyên tắc} & \textbf{Tính năng của benchmark} \\
+\midrule
+G1 & Giao thức chung cho tất cả các chiến lược & Bốn chiến lược chia sẻ chung đầu vào, schema và bộ chỉ số \\
+G2 & Chấm điểm theo từng stage, không chỉ kết quả cuối & Mảng \texttt{stages[]} + khớp dữ liệu cấp trường $\rightarrow$ step/stage/trajectory \\
+G3 & Việt/Anh + hình ảnh (\emph{tính mới}) & Trường \texttt{language}/\texttt{modality}/\texttt{media} theo từng sự kiện; các probe chỉ dùng hình ảnh \\
+G4 & Ghi lại các sự kiện thời gian chạy (tái hiện) & Trường \texttt{type} của sự kiện nhận giá trị \texttt{api}/\texttt{action} đi kèm \texttt{runtime} (công cụ, đối số, phản hồi) \\
+G5 & Gắn nhãn cho mọi lỗi sai (\emph{tính mới}) & Trường \texttt{failure\_if\_wrong} (nguyên nhân gốc rễ + biểu hiện) + cơ chế định danh \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Các Giới hạn của Thiết kế}
+
+Bốn giới hạn dưới đây được nêu ra một cách khách quan nhằm thiết lập phạm vi cho các tuyên bố kết quả tại Chương~4.
+
+\begin{itemize}
+  \item \textbf{Quy mô (Scale).} Phiên bản phát hành hiện tại được chủ định xây dựng với quy mô nhỏ (40 cases); thiết kế này hướng tới việc so sánh chẩn đoán giữa các chiến lược bộ nhớ, chứ không phải để xếp hạng trên các bảng tổng sắp (leaderboard).
+  \item \textbf{Sự phụ thuộc vào quy trình chuyển đổi (Conversion dependence).} Chất lượng của các kịch bản thử nghiệm phụ thuộc hoàn toàn vào chuỗi quy trình chuyển đổi-và-gắn lại nhãn (convert-and-relabel) kết hợp với một bộ kiểm định schema và quy trình xác thực có sự hỗ trợ của LLM, thay vì dựa trên việc gắn nhãn thủ công quy mô lớn bởi con người.
+  \item \textbf{Nhãn phân loại lỗi theo thiết kế định sẵn (Failure labels by design).} Các định danh lỗi tuân theo các điểm neo năng lực được định nghĩa trước tại Bảng~\ref{tab:capability-map}; chúng mô tả cấu trúc chẩn đoán được chủ định thiết kế và mang rủi ro định kiến (bias risk) cố hữu của bất kỳ hệ thống phân loại định sẵn nào.
+  \item \textbf{Môi trường thời gian chạy dạng mô phỏng (Simulated runtime).} Các sự kiện thời gian chạy được ghi lại và tái hiện bên trong các trajectory tĩnh thay vì được thực thi trong một môi trường động và mở thực tế; do đó, bộ benchmark mới chỉ kiểm tra năng lực ghi nhớ \emph{đối với} trạng thái thời gian chạy, chứ không phải năng lực thực thi trực tiếp trên hệ thống thực tế.
+\end{itemize}
+
+Sau khi các đặc tả thiết kế đã được làm rõ và độ bao phủ được xác minh, chương tiếp theo sẽ đưa bộ benchmark vào sử dụng thực tế, thực hiện đánh giá bốn chiến lược bộ nhớ trên bốn mô hình nền tảng khác nhau để minh chứng cho những gì mà công cụ đo lường này có thể đánh giá được.
+
+\end{document}

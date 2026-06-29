@@ -1,0 +1,370 @@
+\appendix
+
+\section{Included Studies}
+\label{appendix}
+
+The core review corpus comprises 33 papers: 8 survey papers, 14 benchmark papers, and 11 method papers, summarized in Tables~\ref{tab:survey-papers}, \ref{tab:benchmark-papers}, and \ref{tab:method-papers}. Foundational and supporting works cited elsewhere (e.g., retrieval-augmented generation, knowledge editing, and general multimodal benchmarks) are listed in the references but are not part of this systematically reviewed corpus.
+
+\begin{table}[H]
+\centering
+\caption{Survey papers in the review corpus}
+\label{tab:survey-papers}
+\begin{tabular}{p{0.8cm}p{9.5cm}p{1.2cm}}
+\toprule
+ID & Paper & Year \\
+\midrule
+S1 & Memory in the Age of AI Agents: A Survey & 2025 \\
+S2 & Anatomy of Agentic Memory & 2026 \\
+S3 & Large Language Model Agent: A Survey on Methodology, Applications and Challenges & 2025 \\
+S4 & Adaptation of Agentic AI: A Survey of Post-Training, Memory, and Skills & 2025 \\
+S5 & Rethinking Memory in AI: Taxonomy, Operations, Topics, and Future Directions & 2025 \\
+S6 & Why Do Multi-Agent LLM Systems Fail? (MAST) & 2025 \\
+S7 & Where LLM Agents Fail and How They Can Learn From Failures & 2025 \\
+S8 & Graph-based Agent Memory: Taxonomy, Techniques, and Applications & 2026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Benchmark papers in the review corpus}
+\label{tab:benchmark-papers}
+\begin{tabular}{p{0.8cm}p{9.5cm}p{1.2cm}}
+\toprule
+ID & Benchmark & Year \\
+\midrule
+B1  & AMA-Bench & 2026 \\
+B2  & LongCLI-Bench & 2026 \\
+B3  & WildClawBench & 2026 \\
+B4  & EvoMemBench & 2026 \\
+B5  & MemBench & 2025 \\
+B6  & MemoryAgentBench & 2025 \\
+B7  & MemGym & 2026 \\
+B8  & UltraHorizon & 2025 \\
+B9  & AgentLAB & 2026 \\
+B10 & HeroBench & 2025 \\
+B11 & DeepPlanning & 2026 \\
+B12 & LoCoMo & 2024 \\
+B13 & LongMemEval & 2024 \\
+B14 & AgentBench & 2023 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Method papers in the review corpus}
+\label{tab:method-papers}
+\begin{tabular}{p{0.8cm}p{9.5cm}p{1.2cm}}
+\toprule
+ID & Method & Year \\
+\midrule
+M1  & MemGPT & 2023 \\
+M2  & HippoRAG & 2024 \\
+M3  & A-Mem & 2025 \\
+M4  & H-MEM & 2025 \\
+M5  & MemGen & 2025 \\
+M6  & EvolveMem & 2026 \\
+M7  & MemoryBank & 2023 \\
+M8  & ExpeL & 2023 \\
+M9  & Reflexion & 2023 \\
+M10 & Voyager & 2023 \\
+M11 & Generative Agents & 2023 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Paper Coding Matrix}
+\label{appendix:coding}
+
+Table~\ref{tab:coding-matrix} presents the coding matrix used during data extraction. The coding dimensions are: \textbf{Mem} (discusses memory mechanisms), \textbf{Fail} (analyzes failure modes), \textbf{Bench} (proposes/evaluates a benchmark), \textbf{Tax} (proposes a conceptual taxonomy), \textbf{Eval} (introduces evaluation methodology), and \textbf{Des} (offers benchmark design guidance).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Coding matrix of the review corpus}
+\label{tab:coding-matrix}
+\begin{tabular}{p{0.7cm}p{6.2cm}cccccc}
+\toprule
+ID & Paper & Mem & Fail & Bench & Tax & Eval & Des \\
+\midrule
+S1 & Memory in the Age of AI Agents & \checkmark & & & \checkmark & \checkmark & \\
+S2 & Anatomy of Agentic Memory & \checkmark & & & \checkmark & \checkmark & \\
+S3 & LLM Agent: A Survey & \checkmark & \checkmark & & \checkmark & & \\
+S4 & Adaptation of Agentic AI & \checkmark & & & \checkmark & & \\
+S5 & Rethinking Memory in AI & \checkmark & & & \checkmark & \checkmark & \\
+S6 & Why Do Multi-Agent LLM Systems Fail? & & \checkmark & & \checkmark & \checkmark & \\
+S7 & Where LLM Agents Fail & & \checkmark & & \checkmark & \checkmark & \\
+S8 & Graph-based Agent Memory & \checkmark & & & \checkmark & & \\
+\midrule
+B1  & AMA-Bench & \checkmark & \checkmark & \checkmark & & \checkmark & \checkmark \\
+B2  & LongCLI-Bench & & \checkmark & \checkmark & & \checkmark & \checkmark \\
+B3  & WildClawBench & \checkmark & & \checkmark & & \checkmark & \checkmark \\
+B4  & EvoMemBench & \checkmark & & \checkmark & & \checkmark & \\
+B5  & MemBench & \checkmark & & \checkmark & & \checkmark & \\
+B6  & MemoryAgentBench & \checkmark & \checkmark & \checkmark & & \checkmark & \\
+B7  & MemGym & \checkmark & & \checkmark & & \checkmark & \\
+B8  & UltraHorizon & & \checkmark & \checkmark & & \checkmark & \\
+B9  & AgentLAB & & \checkmark & \checkmark & & \checkmark & \\
+B10 & HeroBench & & & \checkmark & & \checkmark & \\
+B11 & DeepPlanning & & & \checkmark & & \checkmark & \\
+B12 & LoCoMo & \checkmark & & \checkmark & & \checkmark & \\
+B13 & LongMemEval & \checkmark & & \checkmark & & \checkmark & \\
+B14 & AgentBench & & & \checkmark & & \checkmark & \\
+\midrule
+M1  & MemGPT & \checkmark & & & & & \\
+M2  & HippoRAG & \checkmark & & & & & \\
+M3  & A-Mem & \checkmark & & & & & \\
+M4  & H-MEM & \checkmark & & & & & \\
+M5  & MemGen & \checkmark & & & & & \\
+M6  & EvolveMem & \checkmark & & & & & \\
+M7  & MemoryBank & \checkmark & & & & & \\
+M8  & ExpeL & \checkmark & \checkmark & & & & \\
+M9  & Reflexion & \checkmark & \checkmark & & & & \\
+M10 & Voyager & \checkmark & & & & & \\
+M11 & Generative Agents & \checkmark & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experimental Setup Details}
+\label{appendix:exp}
+
+\paragraph{Models.} Table~\ref{tab:model-config} lists the model configuration. All subject models are run through an OpenAI-compatible chat interface, except Gemini, which uses its native API with reasoning (``thinking'') disabled to avoid hidden token cost. A single judge model is held fixed across all subjects.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Model configuration.}
+\label{tab:model-config}
+\begin{tabular}{lll}
+\toprule
+\textbf{Role} & \textbf{Model} & \textbf{Provider} \\
+\midrule
+Subject & gemini-2.5-flash (thinking off) & Google \\
+Subject & gpt-4o-mini & OpenAI \\
+Subject & qwen2.5-vl-72b-instruct & OpenRouter \\
+Subject & qwen3-vl-32b-instruct & OpenRouter \\
+Judge   & gemini-2.5-flash & Google \\
+Embedding & gemini-embedding-001 & Google \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Memory-strategy hyperparameters.}
+\begin{itemize}
+  \item \textbf{No-memory}: a recent-window context of the last $K=12$ events.
+  \item \textbf{Retrieval}: an in-memory vector store over event embeddings (gemini-embedding-001) with cosine similarity; the number retrieved is $k=\mathrm{clamp}(\lfloor 0.2\,H \rfloor, 4, 10)$ for horizon $H$, so longer trajectories retrieve more context.
+  \item \textbf{Summary}: a rolling natural-language summary, folded (re-summarized) every 6 events.
+  \item \textbf{Update}: a structured JSON memory-state that is overwritten field-by-field whenever new information supersedes old.
+\end{itemize}
+
+\paragraph{Harness.} Cases are executed concurrently with a thread pool and a per-provider rate limiter (60 requests/minute per provider), with up to 8 retries on transient errors and checkpoint/resume so interrupted runs continue without recomputation. Each (case, strategy, model) cell is executed once.
+
+\section{Scoring Details}
+\label{appendix:scoring}
+
+Each ground-truth field is scored in $[0,1]$ by one of six match types. \texttt{exact} requires string equality; \texttt{contains} requires the gold keyword(s) to appear in the answer; \texttt{semantic} is graded by the LLM judge against the gold reference. The set variants \texttt{set\_exact}, \texttt{set\_contains}, and \texttt{set\_semantic} apply the corresponding criterion element-wise and award partial credit $|\text{correct} \cap \text{gold}| / |\text{gold}|$. A stage score is the weighted mean of its field scores; the stage \emph{passes} iff this score is at least the threshold $0.5$ \emph{and} no field marked \texttt{critical} is wrong. The trajectory score is the mean of stage scores. Stages are additionally tagged by capability and by horizon-third, enabling the capability- and depth-resolved analyses of Section~\ref{sec:experiments}.
+
+\section{Extended Experimental Results}
+\label{appendix:extended}
+
+The main text (Section~\ref{sec:experiments}) reports the headline results. This appendix provides the per-breakdown tables that support them, in line with the reporting practice of recent benchmark papers. All numbers are averaged over the four backbone models unless a per-model column is shown. Cost is deliberately omitted, as in the main text.
+
+\paragraph{Per-source breakdown.} Table~\ref{tab:appx-source} decomposes the trajectory score by the originating source benchmark. The effect of the source is pronounced: the no-memory baseline collapses on LoCoMo (the longest, conversational horizon), whereas the update strategy is comparatively strongest there; the compressive strategies are weakest on the agentic AMA-Bench trajectories, where summarisation loses event-level detail.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Trajectory score by source benchmark $\times$ strategy (averaged over models).}
+\label{tab:appx-source}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Source} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} \\
+\midrule
+AMA-Bench (agentic)        & 0.54 & 0.74 & 0.46 & 0.51 \\
+LongMemEval (multi-session)& 0.60 & \textbf{0.85} & 0.62 & 0.66 \\
+LoCoMo (long dialogue)     & 0.38 & \textbf{0.85} & 0.50 & 0.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Capability by model.} Table~\ref{tab:appx-capmodel} reports the per-model capability profile (averaged over strategies), complementing the per-strategy view of Table~\ref{tab:capability}. The capability ordering is stable across models: recall and constraint-tracking are easiest, abstraction and state-update hardest.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Mean score by model $\times$ capability (averaged over strategies).}
+\label{tab:appx-capmodel}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{recall} & \textbf{causal} & \textbf{state-update} & \textbf{abstraction} & \textbf{constraint} \\
+\midrule
+Gemini-2.5-Flash & 0.68 & 0.63 & 0.59 & 0.56 & 0.69 \\
+Qwen3-VL-32B     & 0.67 & 0.62 & 0.55 & 0.59 & 0.71 \\
+GPT-4o-mini      & 0.65 & 0.52 & 0.47 & 0.49 & 0.57 \\
+Qwen2.5-VL-72B   & 0.62 & 0.47 & 0.49 & 0.54 & 0.61 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Memory-update correctness and regression.} Tables~\ref{tab:appx-update} and~\ref{tab:appx-regression} isolate the two metrics most relevant to ``memory update''. Update correctness is the fraction of state-update probes answered with the post-change value; regression rate (lower is better) is the fraction of stages that revert to a stale value. Retrieval is strongest on both, and the compressive strategies regress more often.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Memory-update correctness by model $\times$ strategy (higher is better).}
+\label{tab:appx-update}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} & \textbf{mean} \\
+\midrule
+Gemini-2.5-Flash & 0.52 & 0.65 & 0.51 & 0.66 & 0.59 \\
+Qwen3-VL-32B     & 0.47 & 0.67 & 0.40 & 0.65 & 0.55 \\
+Qwen2.5-VL-72B   & 0.43 & 0.56 & 0.43 & 0.53 & 0.49 \\
+GPT-4o-mini      & 0.43 & 0.62 & 0.41 & 0.41 & 0.47 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Regression rate by model $\times$ strategy (lower is better).}
+\label{tab:appx-regression}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} & \textbf{mean} \\
+\midrule
+Gemini-2.5-Flash & 0.47 & 0.38 & 0.53 & 0.41 & 0.45 \\
+Qwen3-VL-32B     & 0.50 & 0.34 & 0.59 & 0.38 & 0.45 \\
+Qwen2.5-VL-72B   & 0.53 & 0.44 & 0.53 & 0.47 & 0.49 \\
+GPT-4o-mini      & 0.53 & 0.38 & 0.62 & 0.59 & 0.53 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Image-only probes.} Table~\ref{tab:appx-image} reports the score on the image-only probes (whose answer is recoverable only from pixels). Retrieval, which retains the image itself, dominates; the no-memory baseline, which drops old images, is weakest.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Image-only probe score by model $\times$ strategy.}
+\label{tab:appx-image}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} & \textbf{mean} \\
+\midrule
+Gemini-2.5-Flash & 0.33 & 0.90 & 0.59 & 0.64 & 0.61 \\
+Qwen3-VL-32B     & 0.39 & 0.90 & 0.45 & 0.62 & 0.59 \\
+GPT-4o-mini      & 0.41 & 0.85 & 0.42 & 0.58 & 0.57 \\
+Qwen2.5-VL-72B   & 0.35 & 0.81 & 0.40 & 0.58 & 0.53 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Token efficiency.} Table~\ref{tab:appx-efficiency} reports the average token usage and number of model calls per run, by strategy. The update strategy is the most expensive (continuous state construction emits many output tokens), while no-memory and retrieval are the most economical on output.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Average token usage and model calls per run, by strategy (averaged over models).}
+\label{tab:appx-efficiency}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Strategy} & \textbf{input tokens} & \textbf{output tokens} & \textbf{model calls} \\
+\midrule
+no-memory & 9{,}744  & 271   & 8  \\
+retrieval & 12{,}781 & 297   & 8  \\
+summary   & 8{,}376  & 2{,}162 & 14 \\
+update    & 22{,}661 & 9{,}748 & 17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Data Construction and Licensing}
+\label{appendix:data}
+
+Cases are converted from three source benchmarks and re-instrumented (segmentation into events, insertion of capability-typed stages with field-level ground truth, addition of formatting constraints and information changes, bilingual interleaving, image linking, and failure labelling). A schema validator enforces referential integrity and coverage. Per-case provenance and licensing are recorded in the \texttt{source} field: AMA-Bench (MIT), LongMemEval (MIT), and LoCoMo (CC BY-NC~4.0). The mixed licensing is compatible with academic, non-commercial use; the dataset as a whole is released under the most restrictive of its components.
+
+\section{Test-Case Schema Field Specification}
+\label{appendix:schema}
+
+Table~\ref{tab:schema-spec} specifies every field of the test-case schema of Section~\ref{sec:design} in the style of an API specification: its type, whether it is required, and its role. Fields are grouped by the object they belong to, and within each group a field name is given relative to that object (e.g., \texttt{horizon} under the \emph{\texttt{meta} object} is the \texttt{meta.horizon} key); a checkmark in \emph{Req.} marks a field that must be present for a case to validate.
+
+\clearpage
+\begingroup
+\setlength{\parskip}{0pt}
+\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm} l c >{\raggedright\arraybackslash}p{6.6cm}@{}}
+\caption{Test-case schema: specification of every field (type, required, role).}
+\label{tab:schema-spec}\\
+\toprule
+\textbf{Field} & \textbf{Type} & \textbf{Req.} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\textit{Table~\thetable\ (continued)}}\\
+\toprule
+\textbf{Field} & \textbf{Type} & \textbf{Req.} & \textbf{Description} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\multicolumn{4}{@{}l}{\textbf{Top-level object}}\\
+\texttt{case\_id}      & string  & \checkmark & Unique case identifier. \\
+\texttt{source}        & object  & \checkmark & Provenance: \texttt{benchmark}, \texttt{orig\_id}, \texttt{license}. \\
+\texttt{meta}          & object  & \checkmark & Case metadata (see below). \\
+\texttt{task}          & object  & \checkmark & Final task: goal, output specification, and scored final answer. \\
+\texttt{events}        & array   & \checkmark & Dense incremental event stream; defines the horizon. \\
+\texttt{stages}        & array   & \checkmark & Sparse scoring overlay of probe points. \\
+\texttt{evaluation}    & object  & \checkmark & Scoring config: \texttt{granularity}, \texttt{fail\_threshold}. \\
+\texttt{failure\_tags} & string[]&            & Union of the manifested failure modes of all stages. \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{\texttt{meta} object}}\\
+\texttt{capabilities} & string[] & \checkmark & Capabilities the case exercises. \\
+\texttt{languages}    & string[] & \checkmark & Languages present (\texttt{en}, \texttt{vi}). \\
+\texttt{modalities}   & string[] & \checkmark & Modalities present (\texttt{text}, \texttt{image}). \\
+\texttt{horizon}      & int      & \checkmark & Number of events $T$ in the stream. \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{\texttt{task} object}}\\
+\texttt{goal}         & object  & \checkmark & Final instruction (\texttt{text}, \texttt{lang}). \\
+\texttt{output\_spec} & object  & \checkmark & Output spec: \texttt{format} (\texttt{json}/\texttt{text}), \texttt{answer\_schema}, and \texttt{constraints} to keep active over the horizon. \\
+\texttt{final\_answer}& object  & \checkmark & Gold final answer plus its scored \texttt{fields}. \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Event object} (element of \texttt{events})}\\
+\texttt{event\_id} & string       & \checkmark & Unique event identifier. \\
+\texttt{turn\_ref} & int[]        &            & Index(es) of the originating source turn(s). \\
+\texttt{type}      & enum         & \checkmark & \texttt{user} / \texttt{agent} / \texttt{api} / \texttt{action}. \\
+\texttt{speaker}   & enum         & \checkmark & \texttt{user} / \texttt{agent}. \\
+\texttt{language}  & enum         & \checkmark & \texttt{en} / \texttt{vi} (per event; supports code-switching). \\
+\texttt{modality}  & enum         & \checkmark & \texttt{text} / \texttt{image}. \\
+\texttt{content}   & string       & \checkmark & Textual content of the event. \\
+\texttt{media}     & object/null  &            & Image asset (\texttt{path}, \texttt{caption}) when \texttt{modality}=\texttt{image}. \\
+\texttt{runtime}   & object/null  &            & Recorded (replayed) runtime state: \texttt{tool}, \texttt{args}, \texttt{response}, \texttt{status}---simulated, not executed live (G4). \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Stage object} (element of \texttt{stages})}\\
+\texttt{stage\_id}        & string  & \checkmark & Unique stage identifier. \\
+\texttt{capability}       & enum    & \checkmark & \texttt{recall} / \texttt{causal} / \texttt{state\_update} / \texttt{abstraction} / \texttt{constraint\_tracking}. \\
+\texttt{covers\_events}   & string[]& \checkmark & Event ids this stage depends on. \\
+\texttt{probe}            & object  & \checkmark & Mid-trajectory question (\texttt{question}, \texttt{lang}, \texttt{answer\_schema}). \\
+\texttt{ground\_truth}    & object  & \checkmark & Gold \texttt{answer} plus scored \texttt{fields}. \\
+\texttt{failure\_if\_wrong}& object & \checkmark & Failure label: \texttt{root\_cause} + \texttt{manifested}. \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Field object} (element of \texttt{ground\_truth.fields} / \texttt{final\_answer.fields})}\\
+\texttt{key}             & string  & \checkmark & Name of the answer field being graded. \\
+\texttt{match}           & enum    & \checkmark & \texttt{exact} / \texttt{contains} / \texttt{semantic} / \texttt{set\_exact} / \texttt{set\_contains} / \texttt{set\_semantic}. \\
+\texttt{evidence\_events}& string[]&            & Events that justify the gold value (subset of \texttt{covers\_events}). \\
+\texttt{weight}          & number  & \checkmark & Weight of the field in the stage's weighted mean. \\
+\texttt{critical}        & bool    &            & If true, a wrong value fails the entire stage regardless of partial credit. \\
+\end{longtable}
+\endgroup
+
+\section{Code and Data Availability}
+\label{appendix:availability}
+
+The benchmark dataset and the full evaluation code (the conversion pipeline, the four memory strategies, the scoring harness, and the analysis scripts) are publicly available:
+
+\begin{itemize}
+  \item \textbf{Code:} \url{https://github.com/hnguyen04/long-horizon-benchmark-design}
+  \item \textbf{Dataset:} \url{https://huggingface.co/datasets/HieuNguyenDang/long-horizon-agent-memory}
+\end{itemize}

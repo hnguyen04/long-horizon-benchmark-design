@@ -1,0 +1,136 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Phụ lục này liệt kê toàn bộ tập tài liệu được lựa chọn thông qua quy trình tổng quan tài liệu có hệ thống, làm cơ sở cho phương pháp khảo sát trình bày tại Mục~\ref{sec:survey-method} cũng như các phân tích trong các Mục~\ref{sec:memory-taxonomy}--\ref{sec:gap}. Tập dữ liệu nghiên cứu bao gồm 33 công trình, gồm 8 bài báo khảo sát (survey), 14 bài báo giới thiệu benchmark và 11 bài báo đề xuất phương pháp, được tổng hợp tương ứng trong các Bảng~\ref{tab:survey-papers}, \ref{tab:benchmark-papers} và~\ref{tab:method-papers}. Các công trình nền tảng hoặc tài liệu tham khảo bổ trợ được trích dẫn ở những phần khác của báo cáo (chẳng hạn như retrieval-augmented generation, knowledge editing và các benchmark đa phương thức tổng quát) vẫn xuất hiện trong danh mục tài liệu tham khảo nhưng không thuộc tập tài liệu được tổng quan có hệ thống trong nghiên cứu này.
+
+\begin{table}[H]
+\centering
+\caption{Các bài báo khảo sát trong tập tài liệu nghiên cứu.}
+\label{tab:survey-papers}
+\begin{tabular}{p{0.8cm}p{9.5cm}p{1.2cm}}
+\toprule
+ID & Bài báo & Năm \\
+\midrule
+S1 & Memory in the Age of AI Agents: A Survey & 2025 \\
+S2 & Anatomy of Agentic Memory & 2026 \\
+S3 & Large Language Model Agent: A Survey on Methodology, Applications and Challenges & 2025 \\
+S4 & Adaptation of Agentic AI: A Survey of Post-Training, Memory, and Skills & 2025 \\
+S5 & Rethinking Memory in AI: Taxonomy, Operations, Topics, and Future Directions & 2025 \\
+S6 & Why Do Multi-Agent LLM Systems Fail? (MAST) & 2025 \\
+S7 & Where LLM Agents Fail and How They Can Learn From Failures & 2025 \\
+S8 & Graph-based Agent Memory: Taxonomy, Techniques, and Applications & 2026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Các bài báo giới thiệu benchmark trong tập tài liệu nghiên cứu.}
+\label{tab:benchmark-papers}
+\begin{tabular}{p{0.8cm}p{9.5cm}p{1.2cm}}
+\toprule
+ID & Benchmark & Năm \\
+\midrule
+B1  & AMA-Bench & 2026 \\
+B2  & LongCLI-Bench & 2026 \\
+B3  & WildClawBench & 2026 \\
+B4  & EvoMemBench & 2026 \\
+B5  & MemBench & 2025 \\
+B6  & MemoryAgentBench & 2025 \\
+B7  & MemGym & 2026 \\
+B8  & UltraHorizon & 2025 \\
+B9  & AgentLAB & 2026 \\
+B10 & HeroBench & 2025 \\
+B11 & DeepPlanning & 2026 \\
+B12 & LoCoMo & 2024 \\
+B13 & LongMemEval & 2024 \\
+B14 & AgentBench & 2023 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Các bài báo đề xuất phương pháp trong tập tài liệu nghiên cứu.}
+\label{tab:method-papers}
+\begin{tabular}{p{0.8cm}p{9.5cm}p{1.2cm}}
+\toprule
+ID & Phương pháp & Năm \\
+\midrule
+M1  & MemGPT & 2023 \\
+M2  & HippoRAG & 2024 \\
+M3  & A-Mem & 2025 \\
+M4  & H-MEM & 2025 \\
+M5  & MemGen & 2025 \\
+M6  & EvolveMem & 2026 \\
+M7  & MemoryBank & 2023 \\
+M8  & ExpeL & 2023 \\
+M9  & Reflexion & 2023 \\
+M10 & Voyager & 2023 \\
+M11 & Generative Agents & 2023 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Ma trận mã hóa tài liệu}
+\label{appendix:coding}
+
+Bảng~\ref{tab:coding-matrix} trình bày ma trận mã hóa được sử dụng trong quá trình trích xuất và tổng hợp dữ liệu từ các nghiên cứu. Các tiêu chí mã hóa bao gồm: \textbf{Mem} (đề cập đến cơ chế bộ nhớ), \textbf{Fail} (phân tích các dạng thất bại), \textbf{Bench} (đề xuất hoặc đánh giá benchmark), \textbf{Tax} (đề xuất phân loại hoặc khung khái niệm), \textbf{Eval} (đề xuất phương pháp đánh giá) và \textbf{Des} (đưa ra hướng dẫn thiết kế benchmark). Mỗi kết luận hoặc nhận định trong các chương khảo sát đều có thể được truy vết đến các công trình tương ứng thông qua ma trận mã hóa này.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Ma trận mã hóa các nghiên cứu trong tập tài liệu khảo sát.}
+\label{tab:coding-matrix}
+\begin{tabular}{p{0.7cm}p{6.2cm}cccccc}
+\toprule
+ID & Bài báo & Mem & Fail & Bench & Tax & Eval & Des \\
+\midrule
+S1 & Memory in the Age of AI Agents & \checkmark & & & \checkmark & \checkmark & \\
+S2 & Anatomy of Agentic Memory & \checkmark & & & \checkmark & \checkmark & \\
+S3 & LLM Agent: A Survey & \checkmark & \checkmark & & \checkmark & & \\
+S4 & Adaptation of Agentic AI & \checkmark & & & \checkmark & & \\
+S5 & Rethinking Memory in AI & \checkmark & & & \checkmark & \checkmark & \\
+S6 & Why Do Multi-Agent LLM Systems Fail? & & \checkmark & & \checkmark & \checkmark & \\
+S7 & Where LLM Agents Fail & & \checkmark & & \checkmark & \checkmark & \\
+S8 & Graph-based Agent Memory & \checkmark & & & \checkmark & & \\
+\midrule
+B1  & AMA-Bench & \checkmark & \checkmark & \checkmark & & \checkmark & \checkmark \\
+B2  & LongCLI-Bench & & \checkmark & \checkmark & & \checkmark & \checkmark \\
+B3  & WildClawBench & \checkmark & & \checkmark & & \checkmark & \checkmark \\
+B4  & EvoMemBench & \checkmark & & \checkmark & & \checkmark & \\
+B5  & MemBench & \checkmark & & \checkmark & & \checkmark & \\
+B6  & MemoryAgentBench & \checkmark & \checkmark & \checkmark & & \checkmark & \\
+B7  & MemGym & \checkmark & & \checkmark & & \checkmark & \\
+B8  & UltraHorizon & & \checkmark & \checkmark & & \checkmark & \\
+B9  & AgentLAB & & \checkmark & \checkmark & & \checkmark & \\
+B10 & HeroBench & & & \checkmark & & \checkmark & \\
+B11 & DeepPlanning & & & \checkmark & & \checkmark & \\
+B12 & LoCoMo & \checkmark & & \checkmark & & \checkmark & \\
+B13 & LongMemEval & \checkmark & & \checkmark & & \checkmark & \\
+B14 & AgentBench & & & \checkmark & & \checkmark & \\
+\midrule
+M1  & MemGPT & \checkmark & & & & & \\
+M2  & HippoRAG & \checkmark & & & & & \\
+M3  & A-Mem & \checkmark & & & & & \\
+M4  & H-MEM & \checkmark & & & & & \\
+M5  & MemGen & \checkmark & & & & & \\
+M6  & EvolveMem & \checkmark & & & & & \\
+M7  & MemoryBank & \checkmark & & & & & \\
+M8  & ExpeL & \checkmark & \checkmark & & & & \\
+M9  & Reflexion & \checkmark & \checkmark & & & & \\
+M10 & Voyager & \checkmark & & & & & \\
+M11 & Generative Agents & \checkmark & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Mã nguồn và dữ liệu}
+\label{appendix:availability}
+Toàn bộ mã nguồn đánh giá (pipeline chuyển đổi dữ liệu, bốn chiến lược bộ nhớ, harness chấm điểm và các script phân tích) cùng bộ dữ liệu benchmark được công bố công khai:
+\begin{itemize}
+  \item \textbf{Mã nguồn:} \url{https://github.com/hnguyen04/long-horizon-benchmark-design}
+  \item \textbf{Bộ dữ liệu:} \url{https://huggingface.co/datasets/HieuNguyenDang/long-horizon-agent-memory}
+\end{itemize}
+
+\end{document}

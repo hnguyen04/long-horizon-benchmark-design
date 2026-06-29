@@ -1,0 +1,15 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\begin{center}
+    \Large{\textbf{ABSTRACT}}\\
+\end{center}
+\vspace{1cm}
+
+Agent memory has emerged as a fundamental capability of foundation-model agents, enabling long-horizon task execution, multi-turn interaction, and adaptation to evolving environments. Despite rapid progress in memory architectures, research remains fragmented across diverse mechanisms, evaluation protocols, and application domains, and existing benchmarks cover memory-intensive behaviour only partially---typically with short task horizons and coarse, final-outcome signals---while overlooking memory update, preference change, and consistency across extended interactions.
+
+This thesis studies agent memory from both a survey and an empirical perspective. First, it organises existing research into a unified, three-lens framework spanning memory \emph{forms} (token-level, parametric, latent), \emph{functions} (factual, experiential, working), and \emph{dynamics} (formation, evolution, retrieval). Second, it consolidates recurring long-horizon failures associated with memory, planning, and execution into a layered taxonomy that reframes such failure as a trajectory-stability problem. Third, it analyses ten representative benchmarks across seven dimensions and identifies five concrete evaluation gaps. Building on these gaps, it proposes a memory-centric benchmark that evaluates memory update and long-horizon consistency across multi-session interactions, introducing evolving facts, changing constraints, bilingual (Vietnamese/English) and multimodal content, stage-level scoring, and a built-in failure-mode taxonomy, together with a reproducible evaluation harness.
+
+Finally, four memory strategies---no-memory, retrieval, summarisation, and update---are compared under a unified protocol across four foundation models (640 trajectories). The strategy ranking is stable across all four backbones (retrieval is consistently the most robust, while the benefit of an explicit memory state is model-dependent), and the stage-level scoring localises distinct, characteristic failure modes for each strategy, demonstrating the benchmark's diagnostic value. Together, the survey, the benchmark design, and the empirical analysis provide both a conceptual framework and a practical evaluation methodology for future research on memory-intensive agentic systems.
+
+\end{document}

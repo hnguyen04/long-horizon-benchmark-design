@@ -1,0 +1,178 @@
+\section{Methods}
+\label{sec:methods}
+
+This work combines a systematic literature review, benchmark analysis, benchmark design, and experimental evaluation.
+The overall methodology consists of five stages:
+
+\begin{enumerate}
+\item Literature collection and screening;
+\item Memory taxonomy construction;
+\item Long-horizon failure analysis;
+\item Benchmark gap analysis and benchmark design;
+\item Experimental evaluation.
+\end{enumerate}
+
+The methodology is designed to address the four research questions introduced in Section~\ref{sec:intro}.
+Specifically, RQ1 focuses on memory mechanisms and taxonomy construction, RQ2 focuses on long-horizon failure modes, RQ3 investigates limitations of existing benchmarks, and RQ4 derives design principles for future benchmark development.
+
+\subsection{Literature Collection}
+
+The literature review was conducted between June 2026 and July 2026. Studies were collected from arXiv, OpenReview, Google Scholar, and community-curated repositories.
+The search focused on four themes:
+
+\begin{itemize}
+\item Agent memory mechanisms;
+\item Long-horizon planning and reasoning;
+\item Agent evaluation benchmarks;
+\item Failure analysis of agentic systems.
+\end{itemize}
+
+Representative search terms included:
+
+\begin{verbatim}
+("agent memory" OR "LLM agent" OR "agentic AI")
+AND
+("long-horizon" OR "memory" OR "planning")
+AND
+("benchmark" OR "evaluation" OR "survey")
+\end{verbatim}
+
+Studies were included if they:
+
+\begin{itemize}
+\item were published between 2023 and 2026;
+\item focused on agent memory, planning, benchmarking, or evaluation;
+\item proposed memory mechanisms, taxonomies, benchmarks, or evaluation methodologies;
+\item provided sufficient technical details for analysis.
+\end{itemize}
+
+Application-only papers without methodological contributions were excluded.
+
+\subsection{Study Corpus}
+
+Following screening and eligibility assessment, 33 representative papers were selected as the core review corpus for detailed analysis.
+These papers were organized into three categories:
+
+\begin{itemize}
+\item 8 survey papers;
+\item 14 benchmark papers;
+\item 11 method papers.
+\end{itemize}
+
+Survey papers were primarily used to construct the conceptual taxonomy of agent memory and long-horizon failures.
+Benchmark papers were used to analyze evaluation methodologies and benchmark limitations.
+Method papers were used to understand practical memory implementations and agent architectures.
+Beyond this core corpus, we additionally cite foundational and supporting works (e.g., retrieval-augmented generation, knowledge editing, and general multimodal benchmarks) where they inform specific points; these are not part of the systematic review.
+The complete list of included studies is provided in Appendix~\ref{appendix}.
+
+\subsection{Data Extraction}
+
+For each selected paper, the following information was extracted:
+
+\begin{itemize}
+\item publication metadata;
+\item paper category;
+\item memory mechanisms;
+\item memory taxonomy definitions;
+\item benchmark characteristics;
+\item evaluation metrics;
+\item reported failure modes;
+\item task horizon and task scale.
+\end{itemize}
+
+The extracted information was recorded in a structured coding matrix to support taxonomy construction and benchmark comparison.
+
+\subsection{Memory Taxonomy Construction}
+
+To address RQ1, memory-related concepts were synthesized across survey and method papers.
+Similar concepts appearing under different terminologies were consolidated into a unified framework.
+The proposed taxonomy characterizes memory from three complementary perspectives:
+
+\begin{itemize}
+\item \textbf{Memory Forms}: token-level, parametric, and latent memory;
+\item \textbf{Memory Functions}: factual, experiential, and working memory;
+\item \textbf{Memory Dynamics}: formation, evolution, and retrieval.
+\end{itemize}
+
+This taxonomy enables systematic comparison of heterogeneous memory architectures and provides a common vocabulary for discussing agent memory systems~\cite{memory-agents-survey-2025,anatomy-agentic-memory-2026}.
+
+\subsection{Long-Horizon Failure Analysis}
+
+To address RQ2, failure cases reported in survey papers, benchmark papers, and empirical studies were analyzed.
+The analysis distinguishes between underlying causes and observable failure symptoms. Failure modes were grouped into three levels:
+
+\begin{enumerate}
+\item Root causes;
+\item Manifested failures;
+\item Evaluation limitations.
+\end{enumerate}
+
+Root causes include deficiencies in memory, planning, and execution.
+Observable failures include forgetting, stalling, regression, cascading errors, and context dilution.
+The outcome of this stage is a structured taxonomy of long-horizon failure modes that supports systematic failure diagnosis~\cite{mast-2025,ama-bench-2026,longcli-bench-2026}.
+
+\subsection{Benchmark Gap Analysis}
+
+To address RQ3, ten representative benchmarks were compared across several dimensions:
+
+\begin{itemize}
+\item task horizon;
+\item memory requirements;
+\item multimodal support;
+\item multilingual support;
+\item runtime realism;
+\item evaluation granularity;
+\item failure diagnosis capability.
+\end{itemize}
+
+The objective is to identify limitations that prevent existing benchmarks from fully capturing real-world agent behavior.
+The outcome of this stage is a benchmark gap map that highlights missing evaluation capabilities and motivates future benchmark development.
+
+\subsection{Benchmark Design Methodology}
+
+To address RQ4, benchmark design requirements were derived directly from the identified benchmark gaps.
+The proposed benchmark focuses on evaluating memory update and long-horizon consistency under evolving multi-session environments.
+Benchmark scenarios incorporate:
+
+\begin{itemize}
+\item changing user preferences;
+\item evolving facts and constraints;
+\item multi-session interactions;
+\item long-horizon task completion;
+\item explicit memory updates.
+\end{itemize}
+
+Each task contains a ground-truth memory state, enabling direct measurement of memory retention, memory modification, and consistency over time.
+Evaluation metrics include:
+
+\begin{itemize}
+\item task accuracy;
+\item memory update correctness;
+\item long-horizon consistency;
+\item execution steps;
+\item token consumption;
+\item latency.
+\end{itemize}
+
+\subsection{Experimental Evaluation}
+
+To demonstrate the practical utility of the proposed benchmark, several representative memory strategies are evaluated under a unified experimental setting.
+The evaluated approaches include:
+
+\begin{itemize}
+\item No-memory baseline;
+\item Retrieval-based memory;
+\item Summary-based memory;
+\item Update-based memory.
+\end{itemize}
+
+All approaches are evaluated under identical task conditions, and each is additionally run on four independent foundation models so that the robustness of the comparison to the choice of backbone can be assessed.
+The experiments focus on three questions:
+
+\begin{enumerate}
+\item How effectively can memory mechanisms maintain consistency over long interaction horizons?
+\item How accurately can memory updates be incorporated when information changes over time?
+\item What trade-offs exist between performance, latency, and token consumption?
+\end{enumerate}
+
+The outcome of this stage is an empirical comparison of memory strategies under realistic long-horizon scenarios.

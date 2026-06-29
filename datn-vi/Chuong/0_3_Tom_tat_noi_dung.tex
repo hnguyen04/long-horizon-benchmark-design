@@ -1,0 +1,23 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\begin{center}
+    \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN}}\\
+\end{center}
+\vspace{1cm}
+Bộ nhớ (memory) đã trở thành năng lực cốt lõi của các agent dựa trên mô hình nền tảng, cho phép thực thi tác vụ long-horizon, tương tác đa lượt và thích ứng với môi trường thay đổi. Tuy nhiên, nghiên cứu về memory hiện còn phân mảnh về cơ chế, giao thức đánh giá và miền ứng dụng; trong khi đó, phần lớn benchmark vẫn giới hạn ở horizon ngắn, chấm điểm theo kết quả cuối, và thường nhầm lẫn giữa ``context dài'' với ``long-term memory'' thực sự. Hệ quả là những hành vi quan trọng nhất đối với agent long-horizon---cập nhật bộ nhớ khi thông tin thay đổi, sự tiến hóa của sở thích người dùng, tính đồng nhất trong quyết định của agent khi thực thi tác vụ kéo dài qua nhiều phiên làm việc---vẫn chưa được đánh giá thỏa đáng.
+
+Đồ án tiếp cận vấn đề từ hai hướng bổ trợ là khảo sát hệ thống và đánh giá thực nghiệm. Hướng này được lựa chọn bởi việc đề xuất thêm một kiến trúc bộ nhớ mới là chưa đủ; điều còn thiếu là một khung khái niệm thống nhất và một phương pháp đo trực tiếp khả năng quản lý thông tin biến đổi theo thời gian của agent.
+
+Về giải pháp, đồ án tổng hợp tài liệu thành một taxonomy bộ nhớ ba lăng kính (forms--functions--dynamics), một taxonomy thất bại long-horizon, và một phân tích khoảng trống (gap) của các benchmark hiện có. Dựa trên các khoảng trống đó, đồ án thiết kế một benchmark hướng-bộ-nhớ để đánh giá memory update và long-horizon consistency, với cơ chế chấm điểm theo từng stage, taxonomy thất bại gắn sẵn, nội dung song ngữ Việt--Anh và đa phương thức, kèm một harness đánh giá có thể tái lập.
+
+Đồ án đóng góp một chuỗi kết quả nghiên cứu toàn diện từ lý thuyết đến thực tiễn, bao gồm: hai hệ thống phân loại lý thuyết (taxonomy) về bộ nhớ và dạng lỗi trên chu kỳ dài; một ma trận phân tích khoảng trống benchmark; thiết kế bộ benchmark đề xuất cùng hệ thống quản lý thực nghiệm (evaluation harness); và một đánh giá thực nghiệm thực tế kiểm chứng bốn chiến lược bộ nhớ trên bốn mô hình nền tảng với tổng cộng 640 quỹ đạo (trajectory) được phân tích. Kết quả cho thấy thứ hạng các chiến lược ổn định xuyên các mô hình---retrieval bền vững nhất--và việc chấm điểm theo stage định vị được các kiểu thất bại đặc trưng của từng chiến lược, qua đó minh chứng giá trị chẩn đoán của benchmark.
+
+\begin{flushright}
+Sinh viên thực hiện\\
+\begin{tabular}{@{}c@{}}
+\textit{Đặng Hiếu Nguyên}
+\end{tabular}
+\end{flushright}
+
+\end{document}

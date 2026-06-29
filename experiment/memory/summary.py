@@ -3,7 +3,7 @@ memory/summary.py — Chiến lược Summary: giữ 1 bản tóm tắt cuộn (
 
 - ingest: gom event vào pending; cứ đủ `every` event thì gọi LLM gộp pending vào summary.
 - answer: gộp nốt pending (1 lần) rồi trả lời CHỈ từ bản tóm tắt.
-- Lỗi đặc trưng: nén làm mất chi tiết -> attention_dilution.
+
 - Ảnh: chỉ giữ caption trong summary (mất pixel) -> image-only kém (KHÔNG đính ảnh).
 """
 from __future__ import annotations

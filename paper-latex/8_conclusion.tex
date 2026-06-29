@@ -1,0 +1,36 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+This work studied agent memory and long-horizon consistency from both a survey and an empirical perspective, organised around four research questions. In response to RQ1, we synthesised the literature into a three-lens taxonomy that decomposes memory along orthogonal axes of \emph{forms}, \emph{functions}, and \emph{dynamics}, arguing that the traditional short-term/long-term dichotomy is insufficient for modern agents. In response to RQ2, we consolidated recurring long-horizon failures into a layered taxonomy---three root causes (memory degradation, planning instability, execution fragility) that surface as four manifested modes (stalling, regression, cascading failure, attention dilution)---and reframed long-horizon failure as a trajectory-stability problem rather than a collection of isolated errors.
+
+In response to RQ3, a structured comparison of ten representative benchmarks across seven dimensions revealed that, although each benchmark covers some capabilities well, none jointly supports memory-centric, multilingual, and multimodal evaluation with stage-level scoring and a shared failure taxonomy. In response to RQ4, we used these gaps to design a benchmark that evaluates memory update and long-horizon consistency under a unified protocol, with stage-level scoring, a built-in failure-mode taxonomy, bilingual and multimodal content, and native-runtime events.
+
+Our experiments demonstrate the benchmark's diagnostic value. Across four independent backbones, the ranking of memory strategies was stable---retrieval was consistently the most robust, followed by update---indicating that the benchmark's conclusions reflect properties of the strategies rather than of any single model. The stage- and depth-resolved scoring exposed effects that final-answer metrics would hide: a steep forgetting curve for the no-memory baseline, distinct per-strategy failure signatures, and a strategy--model interaction in which an explicit memory state helps only when the backbone is strong enough to maintain it reliably.
+
+\subsection{Limitations}
+
+While the preceding sections noted construction-level limitations of the benchmark itself (Section~\ref{sec:design}), the empirical study carries its own caveats that bound the strength of our conclusions.
+
+\begin{itemize}
+  \item \textbf{Single run per cell.} Each (case, strategy, model) cell was executed once. The retrieval and no-memory strategies are largely deterministic, but the summary- and update-based strategies build intermediate state stochastically, so their per-case scores carry non-trivial run-to-run variance. We mitigate this only by reporting agreement across four independent backbones rather than formal confidence intervals; absolute scores for the compressive strategies should therefore be read as indicative rather than exact.
+  \item \textbf{LLM-as-judge.} Semantic fields are graded by a fixed language-model judge that shares a provider with one of the four subject models. Because the judge scores against gold references rather than free-form preference, its bias is bounded, and the stability of the strategy ranking across models argues against a systematic distortion; nonetheless, a small judge-induced bias toward same-provider outputs cannot be fully excluded, and no human inter-annotator agreement was collected.
+  \item \textbf{Scale and coverage.} The release contains forty cases. This is sufficient for a diagnostic comparison of strategies but too small for fine-grained, statistically powered claims about individual capabilities or for leaderboard-style ranking of models.
+  \item \textbf{Strategy scope.} The four evaluated strategies instantiate \emph{system-level} memory forms (raw window, retrieval, summary, structured state). Genuinely parametric mechanisms---fine-tuning or weight editing---are outside the black-box protocol, so the experiments speak to how memory is \emph{managed around} a frozen model, not to how it is stored \emph{within} one.
+  \item \textbf{Single non-English language.} The multilingual dimension is realised with one lower-resource language (Vietnamese) interleaved with English. This validates the design but does not establish breadth across language families or scripts.
+  \item \textbf{Simulated runtime and no human baseline.} Runtime (tool/API) events are replayed from static traces rather than executed live, and we report no human upper bound, so the absolute difficulty of the benchmark relative to human performance is not yet calibrated.
+\end{itemize}
+
+\subsection{Future Directions}
+
+These limitations map directly onto a concrete research agenda.
+
+\begin{itemize}
+  \item \textbf{Variance and statistical power.} Run each cell with multiple seeds and report error bars, replacing cross-model agreement with proper confidence intervals; this also enables significance testing of the strategy--model interaction observed in Section~\ref{sec:experiments}.
+  \item \textbf{Scaling the suite.} Grow the benchmark across more domains, additional backbone models (including open-weight and frontier systems), and a wider set of languages and scripts, while preserving the per-stage diagnostic structure.
+  \item \textbf{Parametric and hybrid memory.} Extend the protocol beyond system-level strategies to parametric memory editing and to hybrid agents that combine retrieval with weight-level updates, closing the gap between the taxonomy of Section~\ref{sec:memory-taxonomy} and what is empirically tested.
+  \item \textbf{Live native runtime.} Replace replayed runtime events with a live execution environment so that tool latency, stochastic responses, and genuine state evolution stress memory under realistic conditions.
+  \item \textbf{Human calibration and adversarial stress.} Collect a human upper-bound baseline and inter-annotator agreement on the judged fields, and add adversarial probes (e.g., memory poisoning, contradictory updates) to test robustness, not only accuracy.
+  \item \textbf{Tooling and reproducibility.} Release the evaluation harness, the converter, and the offline re-scoring tool so that new strategies and models can be plugged into the unified protocol with minimal effort.
+\end{itemize}
+
+We hope that the taxonomy, the failure-mode vocabulary, and the benchmark protocol together provide both a conceptual framework and a practical, diagnostic methodology for future research on memory-intensive agentic systems.

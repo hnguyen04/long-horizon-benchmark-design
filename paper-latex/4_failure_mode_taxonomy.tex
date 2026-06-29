@@ -1,0 +1,111 @@
+\section{Taxonomy of Long-Horizon Failure Modes}
+\label{sec:failure-taxonomy}
+
+This section addresses Research Question 2 (RQ2): 
+\textit{What structural failure modes emerge in long-horizon agentic systems, and how can they be systematically explained across heterogeneous benchmarks?}
+
+We synthesize evidence from 10 representative long-horizon benchmarks (B1--B10), covering memory-centric (AMA-Bench, MemoryAgentBench, LoCoMo), planning-centric (LongCLI-Bench, DeepPlanning, UltraHorizon), execution- and robustness-centric (AgentBench, AgentLAB), and environment-grounded settings (WildClawBench, HeroBench). Across these benchmarks, as well as prior survey-level analyses on agent reliability \cite{memory-agents-survey-2025, llm-agent-survey-2024, mast-2025}, a consistent pattern emerges: long-horizon failure is not driven by isolated model errors, but by \textbf{trajectory-level degradation}, where small local mistakes accumulate, interact, and amplify over time.
+
+\subsection{From Static Evaluation to Trajectory-Level Failure}
+
+A central limitation of existing evaluation protocols is their reliance on end-point success metrics, typically pass/fail or final reward aggregation. However, multiple long-horizon benchmarks demonstrate that this perspective hides the true structure of failure.
+
+For instance, LongCLI-Bench shows that even state-of-the-art agents achieve low end-to-end success rates (<20\%), while step-level analysis reveals that most trajectories fail early, often before reaching 30\% completion \cite{longcli-bench-2026}. This finding is echoed by WildClawBench, where realistic runtime environments introduce compounding tool-use and state-tracking errors that are not reflected in final binary scores \cite{wildclaw-bench-2026}. Similarly, AMA-Bench demonstrates that agents may appear partially successful under coarse metrics while failing systematically in maintaining causal consistency across long interaction chains \cite{ama-bench-2026}.
+
+These results collectively motivate a shift from static evaluation to \textbf{trajectory-sensitive failure modeling}, where intermediate states, not only final outcomes, determine system reliability.
+
+\subsection{Benchmark Taxonomy and Coverage (B1--B10)}
+
+We categorize benchmarks according to the dominant stressor they impose on agent systems.
+
+Memory-centric benchmarks (AMA-Bench, MemoryAgentBench, LoCoMo) primarily evaluate whether agents can preserve and retrieve information across long interaction spans. AMA-Bench explicitly constructs arbitrarily long trajectories to stress causal retention, showing that similarity-based retrieval is insufficient in preserving event dependencies \cite{ama-bench-2026}. MemoryAgentBench further highlights that naive memory replay fails under distribution shift, as agents cannot distinguish relevant from irrelevant past interactions \cite{memoryagentbench-2025}. LoCoMo extends this setting to conversational memory, demonstrating that even when full context is available, long-range dependencies degrade due to representational interference \cite{locomo-2025}.
+
+Planning-centric benchmarks (LongCLI-Bench, DeepPlanning, UltraHorizon) emphasize multi-step decomposition under sparse feedback. LongCLI-Bench shows that early-stage planning errors dominate failure rates, with most trajectories collapsing before meaningful execution begins \cite{longcli-bench-2026}. UltraHorizon further demonstrates that increasing task complexity leads to superlinear degradation in performance, indicating that planning failures scale non-trivially with horizon length \cite{ultrahorizon-2025}. DeepPlanning highlights that multi-day planning tasks expose brittle reasoning chains, where small deviations early in the plan propagate into complete task divergence \cite{deepplanning-2026}.
+
+Execution- and robustness-centric benchmarks isolate tool-use and runtime interaction. AgentBench shows that even when planning is correct, execution errors such as incorrect API usage or failure to handle exceptions lead to premature termination~\cite{agentbench-2023}, and recent failure analyses formalize execution as a distinct error category that cannot be inferred from planning accuracy alone~\cite{where-agents-fail-2025}. In addition, AgentLAB demonstrates that long-horizon execution is vulnerable not only to capability limits but also to adversarial manipulation such as memory poisoning and intent hijacking, exposing a security-induced failure surface that grows with interaction length~\cite{agentlab-2026}.
+
+Environment-rich benchmarks (WildClawBench, HeroBench) evaluate agents under realistic system constraints, including noisy feedback, multimodal input, and external tool dependencies. WildClawBench demonstrates that realism significantly reduces performance, even for frontier models, due to compounded uncertainty in state observation and tool execution \cite{wildclaw-bench-2026}.
+
+\textbf{Overall implication:} despite differing domains, all benchmarks converge on a shared structure of failure propagation across memory, planning, and execution layers.
+
+\subsection{Root Causes of Long-Horizon Failure}
+
+Across benchmarks, we identify three primary root causes that jointly explain most observed failures.
+
+\subsubsection{Memory Degradation}
+
+Memory-related failures arise when agents cannot maintain stable representations of past states. AMA-Bench demonstrates that agents frequently lose causal links between events in long trajectories, even when retrieval systems are available \cite{ama-bench-2026}. This indicates that failure is not merely due to storage limitations but to representational collapse under long-horizon complexity.
+
+LongCLI-Bench further shows that memory degradation occurs even without explicit context truncation, suggesting that saturation effects arise from interference among competing intermediate states rather than simple token limits \cite{longcli-bench-2026}. Similarly, MemoryAgentBench identifies retrieval mismatch as a dominant failure source, where relevant information exists but is not selected correctly during reasoning \cite{memoryagentbench-2025}.
+In terms of the taxonomy of Section~\ref{sec:memory-taxonomy}, these failures correspond to breakdowns in the \emph{evolution} and \emph{retrieval} dynamics of memory rather than to a shortage of raw storage capacity.
+
+\textbf{Key insight:} memory failure is a gradual erosion of constraint fidelity rather than discrete forgetting events.
+
+\subsubsection{Planning Instability}
+
+Planning failures occur when agents cannot maintain coherent multi-step structure under uncertainty. DeepPlanning shows that long-horizon tasks induce compounding reasoning errors, where early-stage misalignment propagates irreversibly \cite{deepplanning-2026}. UltraHorizon further demonstrates that increasing task depth leads to exponential degradation, suggesting that planning instability is structurally amplified by horizon length \cite{ultrahorizon-2025}.
+
+Importantly, LongCLI-Bench reveals that planning failure is often not due to incorrect final decisions but due to incorrect early decomposition, which constrains all subsequent actions \cite{longcli-bench-2026}. This effect is compounded by a key limitation of current models: they largely cannot self-correct their own reasoning without external feedback, so early decomposition errors tend to persist rather than be repaired downstream \cite{self-correct-2023}.
+
+\textbf{Key insight:} planning failures are path-dependent and dominated by early-stage structural errors.
+
+\subsubsection{Execution Fragility}
+
+Execution failures arise when agents interact with external tools or environments. Agent benchmarks such as AgentBench demonstrate that tool misuse and incorrect API calls remain frequent even in high-capability models, indicating that execution is not solved by scaling reasoning ability alone \cite{agentbench-2023}. Recent failure taxonomies similarly show that weak error-handling leads to cascading failures when unexpected runtime conditions occur \cite{where-agents-fail-2025}.
+
+WildClawBench further shows that execution fragility is exacerbated in realistic environments, where stochasticity and external dependencies amplify small mistakes into trajectory-level failures \cite{wildclaw-bench-2026}.
+
+\textbf{Key insight:} execution is a failure amplifier that converts local errors into global trajectory collapse.
+
+\subsection{Manifested Failure Modes}
+
+Root causes manifest as four recurrent observable failure patterns.
+
+Stalling is the most dominant early-stage failure mode. LongCLI-Bench and UltraHorizon both show that a large fraction of trajectories fail before reaching 30\% completion, indicating that agents fail to establish stable initial plans \cite{longcli-bench-2026, ultrahorizon-2025}. This suggests that long-horizon failure is dominated by early collapse rather than gradual degradation.
+
+Regression refers to the phenomenon where previously successful behaviors break under minor task modifications. AMA-Bench highlights that agents often fail on slightly modified instances of previously solved tasks, indicating weak invariance in learned strategies \cite{ama-bench-2026}.
+
+Cascading failures arise when a single error propagates through subsequent reasoning steps. MAST demonstrates that modular multi-agent architectures increase vulnerability to cascading errors due to expanded interaction surfaces \cite{mast-2025}.
+
+Attention dilution, observed in LoCoMo, refers to degradation in long-context reasoning quality even when full history is available. This suggests that failure arises not only from missing information but from interference within attention mechanisms over long sequences \cite{locomo-2025}. This long-context degradation is independently demonstrated by the ``Lost in the Middle'' phenomenon, in which models systematically underuse relevant information placed in the middle of long inputs even when it is fully present \cite{lost-in-middle-2023}.
+
+\subsection{Evaluation-Level Failure Modes}
+
+Beyond intrinsic agent limitations, a significant portion of observed failures originates from evaluation design.
+
+First, coarse-grained metrics obscure intermediate failure structure. LongCLI-Bench shows that step-level evaluation reveals substantially higher failure density than final accuracy suggests \cite{longcli-bench-2026}. This implies that many agents do not truly succeed but only partially complete tasks.
+
+Second, data contamination in code-based benchmarks introduces optimistic bias, as overlap with training distributions inflates apparent performance \cite{longcli-bench-2026}.
+
+Third, horizon truncation systematically underestimates failure rates. WildClawBench and UltraHorizon both demonstrate that extending task length leads to sharp nonlinear performance degradation, indicating that many benchmarks underrepresent true long-horizon difficulty \cite{wildclaw-bench-2026, ultrahorizon-2025}.
+
+\textbf{Key insight:} observed performance is jointly determined by model capability and evaluation horizon.
+
+\subsection{Summary}
+
+Across 10 benchmarks, long-horizon agent failures converge into a unified structure:
+
+(i) memory degradation, planning instability, and execution fragility as root causes,
+(ii) stalling, regression, cascading failure, and attention dilution as manifestations, and
+(iii) evaluation artifacts that systematically distort observed performance.
+
+Table~\ref{tab:failure-map} consolidates this structure, linking each root cause to its dominant manifestations and the benchmark evidence that supports it.
+
+\begin{table}[H]
+\centering
+\caption{Mapping of long-horizon failure modes: root cause, manifestation, and supporting evidence}
+\label{tab:failure-map}
+\begin{tabular}{lll}
+\toprule
+\textbf{Root cause} & \textbf{Manifested mode} & \textbf{Representative evidence} \\
+\midrule
+Memory degradation & Attention dilution & LoCoMo, Lost-in-the-Middle, AMA-Bench \\
+Memory degradation & Regression & AMA-Bench, MemoryAgentBench \\
+Planning instability & Stalling & LongCLI-Bench, UltraHorizon \\
+Planning instability & Cascading failure & DeepPlanning, MAST \\
+Execution fragility & Cascading failure & AgentBench, WildClawBench, MAST \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This decomposition reframes long-horizon failure not as isolated errors, but as a \textbf{trajectory stability problem}, where small local deviations accumulate into global task failure over time.

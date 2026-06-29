@@ -245,5 +245,8 @@ experiment/results/
 experiment/.ui_run_config.yaml
 experiment/.*_run.yaml
 
-# Preprint paper (placeholders, chưa publish — bỏ ignore khi sẵn sàng)
-Agent_Memory_and_Long_Horizon_*.md
+
+experiment/publish/dataset/
+.gemini
+.antigravity
+datn/

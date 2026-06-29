@@ -1,0 +1,64 @@
+\documentclass{article}
+
+\usepackage{arxiv}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{longtable}      % multi-page tables (schema field spec)
+\usepackage{array}          % >{\raggedright\arraybackslash} column types
+\usepackage{amsmath}        % \text, math environments
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{amssymb}        % \checkmark cho coding matrix
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{graphicx}
+\usepackage{float}          % cho phép [H] đặt table/figure ĐÚNG chỗ
+\graphicspath{ {./images/} }
+
+\title{Agent Memory and Long-Horizon Consistency in Agentic AI: A Survey, Benchmark Design Proposal, and Experimental Evaluation}
+
+\author{
+  Hieu Nguyen Dang \\
+  School of Information and Communication Technology\\
+  Hanoi University of Science and Technology\\
+  Hanoi, Vietnam \\
+  \texttt{nguyen.dh224886@sis.hust.edu.vn} \\
+  \And
+  Tuan Dung Nguyen \\
+  School of Information and Communication Technology\\
+  Hanoi University of Science and Technology\\
+  Hanoi, Vietnam \\
+  \texttt{dungnt@soict.hust.edu.vn} \\
+}
+
+\rhead{} % bỏ header "A preprint - <date>"
+\raggedbottom % tránh kéo giãn khoảng trắng dọc quanh tiêu đề/section (vd §7.6)
+\begin{document}
+\maketitle
+
+% 1. Nhập phần Tóm tắt (Abstract)
+\input{metadata.tex}
+
+% 2. Nhập các Section nội dung chính (Đã được break từ body.tex cũ)
+\input{1_introduction.tex}
+\input{2_methods.tex}
+\input{3_memtaxonomy.tex}
+\input{4_failure_mode_taxonomy.tex}
+\input{5_gap_analysis.tex}
+\input{6.benchmark_design.tex}
+\input{7_experiments.tex}
+\input{8_conclusion.tex}
+
+
+% 3. Nhập phần Tài liệu tham khảo riêng biệt (sang trang mới)
+\clearpage
+\input{references.tex}
+
+% 4. Nhập phần Phụ lục riêng biệt (sang trang mới)
+\clearpage
+\input{appendix.tex}
+
+\end{document}
