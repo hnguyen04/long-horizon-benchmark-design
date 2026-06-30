@@ -1,7 +1,12 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-Phụ lục này liệt kê toàn bộ tập tài liệu được lựa chọn thông qua quy trình tổng quan tài liệu có hệ thống, làm cơ sở cho phương pháp khảo sát trình bày tại Mục~\ref{sec:survey-method} cũng như các phân tích trong các Mục~\ref{sec:memory-taxonomy}--\ref{sec:gap}. Tập dữ liệu nghiên cứu bao gồm 33 công trình, gồm 8 bài báo khảo sát (survey), 14 bài báo giới thiệu benchmark và 11 bài báo đề xuất phương pháp, được tổng hợp tương ứng trong các Bảng~\ref{tab:survey-papers}, \ref{tab:benchmark-papers} và~\ref{tab:method-papers}. Các công trình nền tảng hoặc tài liệu tham khảo bổ trợ được trích dẫn ở những phần khác của báo cáo (chẳng hạn như retrieval-augmented generation, knowledge editing và các benchmark đa phương thức tổng quát) vẫn xuất hiện trong danh mục tài liệu tham khảo nhưng không thuộc tập tài liệu được tổng quan có hệ thống trong nghiên cứu này.
+Phụ lục này tập hợp các tài liệu và tài nguyên bổ trợ cho đồ án: tập nghiên cứu được khảo sát một cách hệ thống (Mục~\ref{appendix:corpus}), ma trận mã hóa tài liệu (Mục~\ref{appendix:coding}), và thông tin về mã nguồn cùng dữ liệu được công bố (Mục~\ref{appendix:availability}).
+
+\section{Tập nghiên cứu được khảo sát}
+\label{appendix:corpus}
+
+Mục này liệt kê toàn bộ tập tài liệu được lựa chọn thông qua quy trình tổng quan tài liệu có hệ thống, làm cơ sở cho phương pháp khảo sát trình bày tại Mục~\ref{sec:survey-method} cũng như các phân tích trong các Mục~\ref{sec:memory-taxonomy}--\ref{sec:gap}. Tập dữ liệu nghiên cứu bao gồm 33 công trình, gồm 8 bài báo khảo sát (survey), 14 bài báo giới thiệu benchmark và 11 bài báo đề xuất phương pháp, được tổng hợp tương ứng trong các Bảng~\ref{tab:survey-papers}, \ref{tab:benchmark-papers} và~\ref{tab:method-papers}. Các công trình nền tảng hoặc tài liệu tham khảo bổ trợ được trích dẫn ở những phần khác của báo cáo (chẳng hạn như retrieval-augmented generation, knowledge editing và các benchmark đa phương thức tổng quát) vẫn xuất hiện trong danh mục tài liệu tham khảo nhưng không thuộc tập tài liệu được tổng quan có hệ thống trong nghiên cứu này.
 
 \begin{table}[H]
 \centering
@@ -127,7 +132,7 @@ M11 & Generative Agents & \checkmark & & & & & \\
 
 \section{Mã nguồn và dữ liệu}
 \label{appendix:availability}
-Toàn bộ mã nguồn đánh giá (pipeline chuyển đổi dữ liệu, bốn chiến lược bộ nhớ, harness chấm điểm và các script phân tích) cùng bộ dữ liệu benchmark được công bố công khai:
+Toàn bộ mã nguồn đánh giá (pipeline chuyển đổi dữ liệu, 4 chiến lược bộ nhớ, harness chấm điểm và các script phân tích) cùng bộ dữ liệu benchmark được công bố công khai:
 \begin{itemize}
   \item \textbf{Mã nguồn:} \url{https://github.com/hnguyen04/long-horizon-benchmark-design}
   \item \textbf{Bộ dữ liệu:} \url{https://huggingface.co/datasets/HieuNguyenDang/long-horizon-agent-memory}

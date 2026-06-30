@@ -1,12 +1,12 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-Nhằm chứng minh tính hữu dụng trong thực tiễn của bộ benchmark được thiết kế tại Chương~3, chương này sẽ sử dụng bộ công cụ này để đánh giá bốn chiến lược quản lý bộ nhớ (memory strategies) trên bốn mô hình nền tảng (backbone models) khác nhau. Mục tiêu chính không phải là xếp hạng các mô hình trên một bảng thành tích (leaderboard), mà là làm nổi bật khả năng \emph{đo lường} của bộ công cụ đối với các chỉ số: tính nhất quán trên chu kỳ dài (long-horizon consistency), độ chính xác khi cập nhật bộ nhớ (memory-update accuracy), các dạng lỗi đặc trưng (characteristic failure modes), và chi phí tài nguyên của từng chiến lược. Nội dung chương này trước hết sẽ trình bày mục tiêu và phương pháp thực nghiệm, tiếp theo là mô tả quá trình triển khai hệ thống đánh giá, và cuối cùng là phân tích kết quả thu được từ nhiều góc độ bổ trợ lẫn nhau.
+Nhằm chứng minh tính hữu dụng trong thực tiễn của bộ benchmark được thiết kế tại Chương~3, chương này sẽ sử dụng bộ công cụ này để đánh giá 4 chiến lược quản lý bộ nhớ (memory strategies) trên 4 mô hình nền tảng (backbone models) khác nhau. Mục tiêu chính không phải là xếp hạng các mô hình trên một bảng thành tích (leaderboard), mà là làm nổi bật khả năng \emph{đo lường} của bộ công cụ đối với các chỉ số: tính nhất quán trên chu kỳ dài (long-horizon consistency), độ chính xác khi cập nhật bộ nhớ (memory-update accuracy), các dạng lỗi đặc trưng (characteristic failure modes), và chi phí tài nguyên của từng chiến lược. Nội dung chương này trước hết sẽ trình bày mục tiêu và phương pháp thực nghiệm, tiếp theo là mô tả quá trình triển khai hệ thống đánh giá, và cuối cùng là phân tích kết quả thu được từ nhiều góc độ bổ trợ lẫn nhau.
 
 \section{Mục tiêu và câu hỏi thực nghiệm}
 \label{sec:exp-objectives}
 
-Thực nghiệm này được thiết kế như một \emph{thử nghiệm chẩn đoán} (diagnostic demonstration) nhằm đánh giá năng lực của bộ benchmark hơn là một cuộc thi hiệu năng giữa các mô hình. Cụ thể, thực nghiệm hướng tới việc giải quyết ba câu hỏi thực nghiệm (Experimental Questions - EQ), mỗi câu hỏi gắn liền với một năng lực cốt lõi mà bộ benchmark được thiết kế để kiểm tra:
+Thực nghiệm này được thiết kế như một \emph{thử nghiệm chẩn đoán} (diagnostic demonstration) nhằm đánh giá năng lực của bộ benchmark hơn là một cuộc thi hiệu năng giữa các mô hình. Cụ thể, thực nghiệm hướng tới việc giải quyết 3 câu hỏi thực nghiệm (Experimental Questions - EQ), mỗi câu hỏi gắn liền với một năng lực cốt lõi mà bộ benchmark được thiết kế để kiểm tra:
 
 \begin{itemize}
   \item \textbf{EQ1 --- Tính nhất quán trên chu kỳ dài (Long-horizon consistency).} Khả năng duy trì và sử dụng thông tin từ giai đoạn đầu của từng chiến lược bộ nhớ hiệu quả ra sao khi chiều dài ngữ cảnh tăng lên; nói cách khác, độ chính xác truy hồi (recall accuracy) sẽ giữ nguyên hay bị suy giảm (decay) theo độ sâu của trajectory?
@@ -14,19 +14,19 @@ Thực nghiệm này được thiết kế như một \emph{thử nghiệm chẩ
   \item \textbf{EQ3 --- Hiệu năng tài nguyên (Efficiency).} Chi phí vận hành của từng chiến lược bộ nhớ là bao nhiêu, được đo lường bằng số lượng token đầu vào/đầu ra (input/output tokens) và số lượng lời gọi mô hình (model calls)? (Chi phí tài chính được chủ động loại bỏ; việc so sánh chỉ tập trung vào số lượng token và số lời gọi).
 \end{itemize}
 
-Một câu hỏi mang tính xuyên suốt đặt ra cho cả ba khía cạnh trên là: liệu các kết luận từ bộ benchmark này có \emph{đảm bảo tính bền vững (robust) trên các mô hình backbone khác nhau}? Do mỗi cấu hình thực nghiệm chỉ được chạy một lần (Mục~\ref{sec:exp-method}), sự đồng thuận về mặt xu hướng giữa bốn mô hình độc lập sẽ được sử dụng làm tín hiệu bảo chứng cho tính bền vững (robustness signal) thay vì sử dụng các khoảng sai số (error bars) chính quy.
+Một câu hỏi mang tính xuyên suốt đặt ra cho cả 3 khía cạnh trên là: liệu các kết luận từ bộ benchmark này có \emph{đảm bảo tính bền vững (robust) trên các mô hình backbone khác nhau}? Do mỗi cấu hình thực nghiệm chỉ được chạy một lần (Mục~\ref{sec:exp-method}), sự đồng thuận về mặt xu hướng giữa 4 mô hình độc lập sẽ được sử dụng làm tín hiệu bảo chứng cho tính bền vững (robustness signal) thay vì sử dụng các khoảng sai số (error bars) chính quy.
 
 \section{Phương pháp thí nghiệm}
 \label{sec:exp-method}
 
-\paragraph{Mô hình thử nghiệm (Subject models).} Thực nghiệm sử dụng bốn mô hình nền tảng có khả năng xử lý thị giác (vision-capable) và hỗ trợ tốt tiếng Việt bao gồm: Gemini-2.5-Flash, GPT-4o-mini, Qwen2.5-VL-72B, và Qwen3-VL-32B. Trong đó, Gemini được gọi thông qua API gốc (native API) và được tắt chế độ suy nghĩ (``thinking'' mode) để tránh phát sinh chi phí token ẩn; ba mô hình còn lại được truy cập thông qua một giao diện trò chuyện chuẩn tương thích với OpenAI (GPT-4o-mini qua OpenAI, hai mô hình Qwen qua OpenRouter). Cấu hình chi tiết và vai trò của các mô hình được liệt kê trong Bảng~\ref{tab:exp-models}.
+\paragraph{Mô hình thử nghiệm (Subject models).} Thực nghiệm sử dụng 4 mô hình nền tảng có khả năng xử lý thị giác (vision-capable) và hỗ trợ tốt tiếng Việt bao gồm: Gemini-2.5-Flash, GPT-4o-mini, Qwen2.5-VL-72B, và Qwen3-VL-32B. Trong đó, Gemini được gọi thông qua API gốc (native API) và được tắt chế độ suy nghĩ (``thinking'' mode) để tránh phát sinh chi phí token ẩn; 3 mô hình còn lại được truy cập thông qua một giao diện trò chuyện chuẩn tương thích với OpenAI (GPT-4o-mini qua OpenAI, 2 mô hình Qwen qua OpenRouter). Cấu hình chi tiết và vai trò của các mô hình được liệt kê trong Bảng~\ref{tab:exp-models}.
 
 \begin{table}[H]
 \centering
 \small
 \caption{Cấu hình hệ thống mô hình. Mô hình trọng tài (Judge) và mô hình nhúng (Embedding) được giữ cố định cho tất cả các đối tượng thử nghiệm.}
 \label{tab:exp-models}
-\begin{tabular}{lll}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Vai trò (Role)} & \textbf{Mô hình (Model)} & \textbf{Nhà cung cấp (Provider)} \\
 \midrule
@@ -37,16 +37,16 @@ Mô hình thử nghiệm   & Qwen3-VL-32B-Instruct           & OpenRouter \\
 Trọng tài (Judge)     & Gemini-2.5-Flash                & Google \\
 Mô hình nhúng (Embedding) & gemini-embedding-001            & Google \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-\paragraph{Các chiến lược bộ nhớ và mô hình cơ sở (Strategies and baselines).} Bốn chiến lược bộ nhớ đề xuất tại Mục~\ref{sec:strategies} được so sánh trong cùng một quy trình thử nghiệm thống nhất: không bộ nhớ (no-memory, sử dụng một cửa sổ trượt chứa $K=12$ sự kiện gần nhất), truy hồi (retrieval, áp dụng độ tương đồng cosine lấy top-$k$ trên các vector nhúng sự kiện, với $k=\mathrm{clamp}(\lfloor 0.2H\rfloor,4,10)$), tóm tắt (summary, tóm tắt lũy tiến gộp sau mỗi sáu sự kiện), và cập nhật trạng thái (update, cấu trúc bộ nhớ dạng JSON có định dạng). Trong đó, chiến lược không bộ nhớ đóng vai trò là \emph{mô hình cơ sở cho việc mất thông tin} (forgetting baseline); ba chiến lược còn lại đại diện cho các dạng bộ nhớ lưu trữ ngoài (external-store), bộ nhớ nén (compressive), và bộ nhớ cấu trúc (structured-state). Do đó, sự kết hợp của cả bốn phương pháp này bao quát trọn vẹn không gian thiết kế ở cấp độ hệ thống thay vì chỉ là lựa chọn ngẫu nhiên.
+\paragraph{Các chiến lược bộ nhớ và mô hình cơ sở (Strategies and baselines).} 4 chiến lược bộ nhớ đề xuất tại Mục~\ref{sec:strategies} được so sánh trong cùng một quy trình thử nghiệm thống nhất: không bộ nhớ (no-memory, sử dụng một cửa sổ trượt chứa $K=12$ sự kiện gần nhất), truy hồi (retrieval, áp dụng độ tương đồng cosine lấy top-$k$ trên các vector nhúng sự kiện, với $k=\mathrm{clamp}(\lfloor 0.2H\rfloor,4,10)$), tóm tắt (summary, tóm tắt lũy tiến gộp sau mỗi 6 sự kiện), và cập nhật trạng thái (update, cấu trúc bộ nhớ dạng JSON có định dạng). Trong đó, chiến lược không bộ nhớ đóng vai trò là \emph{mô hình cơ sở cho việc mất thông tin} (forgetting baseline); 3 chiến lược còn lại đại diện cho các dạng bộ nhớ lưu trữ ngoài (external-store), bộ nhớ nén (compressive), và bộ nhớ cấu trúc (structured-state). Do đó, sự kết hợp của cả 4 phương pháp này bao quát trọn vẹn không gian thiết kế ở cấp độ hệ thống thay vì chỉ là lựa chọn ngẫu nhiên.
 
-\paragraph{Quy trình và quy mô thực nghiệm (Protocol and scale).} Mọi chiến lược bộ nhớ đều tiếp nhận một luồng sự kiện (event stream) như nhau, trả lời các câu hỏi kiểm tra (probes) giống nhau tại từng giai đoạn, và được chấm điểm dựa trên cùng một hệ thống số liệu định lượng (theo tiến trình: step~$\rightarrow$~stage~$\rightarrow$~trajectory; bao gồm sáu loại khớp dữ liệu, trong đó chỉ các loại khớp ngữ nghĩa mới cần gọi mô hình trọng tài cố định). Phiên bản benchmark phát hành gồm 40 kịch bản thử nghiệm (15 từ AMA-Bench, 15 từ LongMemEval, 10 từ LoCoMo; tổng cộng 288 stages; hỗ trợ song ngữ Việt/Anh) được chạy trên toàn bộ ma trận cấu hình:
+\paragraph{Quy trình và quy mô thực nghiệm (Protocol and scale).} Mọi chiến lược bộ nhớ đều tiếp nhận một luồng sự kiện (event stream) như nhau, trả lời các câu hỏi kiểm tra (probes) giống nhau tại từng giai đoạn, và được chấm điểm dựa trên cùng một hệ thống số liệu định lượng (theo tiến trình: step~$\rightarrow$~stage~$\rightarrow$~trajectory; bao gồm 6 loại khớp dữ liệu, trong đó chỉ các loại khớp ngữ nghĩa mới cần gọi mô hình trọng tài cố định). Phiên bản benchmark phát hành gồm 40 kịch bản thử nghiệm (15 từ AMA-Bench, 15 từ LongMemEval, 10 từ LoCoMo; tổng cộng 288 stages; hỗ trợ song ngữ Việt/Anh) được chạy trên toàn bộ ma trận cấu hình:
 \[
 40~\text{kịch bản} \times 4~\text{chiến lược} \times 4~\text{mô hình} = 640~\text{trajectory} \;(\approx 4{,}608~\text{bản ghi stage}).
 \]
-Mỗi ô cấu hình trong ma trận được thực thi đúng một lần. Do đó, xu hướng đồng nhất về thứ hạng của các chiến lược trên cả bốn mô hình backbone độc lập được coi là tín hiệu chứng minh tính bền vững (robustness signal), việc ước lượng khoảng sai số qua nhiều lượt chạy ngẫu nhiên (multi-seed estimation) được dành cho các nghiên cứu trong tương lai (được thảo luận ở phần cuối chương này).
+Mỗi ô cấu hình trong ma trận được thực thi đúng một lần. Do đó, xu hướng đồng nhất về thứ hạng của các chiến lược trên cả 4 mô hình backbone độc lập được coi là tín hiệu chứng minh tính bền vững (robustness signal), việc ước lượng khoảng sai số qua nhiều lượt chạy ngẫu nhiên (multi-seed estimation) được dành cho các nghiên cứu trong tương lai (được thảo luận ở phần cuối chương này).
 
 \section{Triển khai hệ thống}
 \label{sec:exp-impl}
@@ -62,21 +62,21 @@ Hệ thống được phân rã thành các mô-đun đơn nhiệm (single-respo
 \small
 \caption{Các mô-đun chính của hệ thống đánh giá.}
 \label{tab:exp-modules}
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{8.2cm}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Mô-đun} & \textbf{Nhiệm vụ / Trách nhiệm} \\
 \midrule
 \texttt{core/} & Tải cấu hình và định nghĩa các kiểu dữ liệu dùng chung (\texttt{Case}, \texttt{Event}, \texttt{Stage}, \texttt{RunRecord}). \\
 \texttt{data/loader} & Tải các kịch bản thử nghiệm, kiểm định dựa trên JSON schema và đính kèm các tài nguyên hình ảnh (image assets). \\
-\texttt{memory/} & Cài đặt bốn chiến lược bộ nhớ (\texttt{no\_memory}, \texttt{retrieval}, \texttt{summary}, \texttt{state\_update}) thông qua một giao diện chung \texttt{base} (gồm hai phương thức \texttt{ingest} và \texttt{answer}). \\
+\texttt{memory/} & Cài đặt 4 chiến lược bộ nhớ (\texttt{no\_memory}, \texttt{retrieval}, \texttt{summary}, \texttt{state\_update}) thông qua một giao diện chung \texttt{base} (gồm 2 phương thức \texttt{ingest} và \texttt{answer}). \\
 \texttt{models/llm} & Khởi tạo client LLM nhất quán (giao tiếp API gốc của Gemini và giao tiếp tương thích OpenAI) tích hợp bộ đếm token/độ trễ (latency) trên mỗi lượt chạy và cơ chế giới hạn tần suất chung \texttt{RateLimiter}. \\
 \texttt{models/judge} & Khởi tạo mô hình trọng tài LLM cố định để đánh giá các kiểu khớp ngữ nghĩa (semantic match types). \\
-\texttt{scoring/} & Gồm \texttt{match} (xử lý sáu kiểu khớp), \texttt{score} (tính điểm cấp step/stage/trajectory) và \texttt{failure} (phân tích độ sâu trajectory và phân loại dạng lỗi). \\
+\texttt{scoring/} & Gồm \texttt{match} (xử lý 6 kiểu khớp), \texttt{score} (tính điểm cấp step/stage/trajectory) và \texttt{failure} (phân tích độ sâu trajectory và phân loại dạng lỗi). \\
 \texttt{runner/} & Gồm \texttt{orchestrate} (điều phối toàn bộ ma trận, xử lý bất đồng bộ, thiết lập checkpoint) và \texttt{run\_case} (thực thi một trajectory đơn lẻ). \\
 \texttt{observability/trace} & Ghi nhật ký hệ thống ra màn hình terminal (console trace) và đồng bộ dữ liệu cloud tracing qua Langfuse. \\
 \texttt{analysis/} & Gồm các công cụ \texttt{rescore}, \texttt{report\_multi} và \texttt{figures} phục vụ quá trình hậu xử lý ngoại tuyến (offline post-processing). \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \subsection{Công nghệ và thư viện sử dụng}
@@ -104,7 +104,7 @@ Tính tái lập của thực nghiệm được bảo chứng thông qua cơ ch�
 
 \subsection{Giám sát hệ thống (Observability)}
 
-Để đáp ứng yêu cầu một lượt chạy của agent phải \emph{có thể theo dõi và kiểm toán được} (watchable and auditable), kiến trúc giám sát được triển khai theo hai tầng. Tầng thứ nhất là màn hình terminal luôn bật sử dụng thư viện \texttt{rich}, hiển thị trực tiếp thông tin của từng kịch bản, lời gọi mô hình và kết quả điểm số theo thời gian thực. Tầng thứ hai là hệ thống cloud tracing tùy chọn thông qua nền tảng \textbf{Langfuse}: khi cấu hình đầy đủ các khóa bảo mật, mỗi lời gọi LLM sẽ được ghi nhận như một đơn vị sinh chuỗi (generation) bao gồm prompt đầu vào, kết quả đầu ra, số lượng token, độ trễ và siêu dữ liệu (metadata) của kịch bản/chiến lược/mô hình. Tất cả các lời gọi thuộc cùng một lượt chạy sẽ được gom nhóm dưới một vết vết giám sát (trace) duy nhất đặt tên theo quy tắc \texttt{case|strategy|model}. Mã định danh của trace này được tạo ra một cách tường minh từ mã định danh lượt chạy, do đó việc chạy lại một ô cấu hình sẽ cập nhật chính xác vào trace cũ thay vì tạo ra dữ liệu trùng lặp; ngữ cảnh cục bộ theo luồng (thread-local context) giúp phân tách rõ ràng siêu dữ liệu giữa các lượt chạy song song. Mọi thao tác kết nối với Langfuse đều được bọc trong các khối xử lý ngoại lệ (exception handling), đảm bảo lỗi truyền tải dữ liệu giám sát không bao giờ làm ảnh hưởng đến kết quả thực nghiệm cốt lõi.
+Để đáp ứng yêu cầu một lượt chạy của agent phải \emph{có thể theo dõi và kiểm toán được} (watchable and auditable), kiến trúc giám sát được triển khai theo 2 tầng. Tầng thứ nhất là màn hình terminal luôn bật sử dụng thư viện \texttt{rich}, hiển thị trực tiếp thông tin của từng kịch bản, lời gọi mô hình và kết quả điểm số theo thời gian thực. Tầng thứ hai là hệ thống cloud tracing tùy chọn thông qua nền tảng \textbf{Langfuse}: khi cấu hình đầy đủ các khóa bảo mật, mỗi lời gọi LLM sẽ được ghi nhận như một đơn vị sinh chuỗi (generation) bao gồm prompt đầu vào, kết quả đầu ra, số lượng token, độ trễ và siêu dữ liệu (metadata) của kịch bản/chiến lược/mô hình. Tất cả các lời gọi thuộc cùng một lượt chạy sẽ được gom nhóm dưới một vết vết giám sát (trace) duy nhất đặt tên theo quy tắc \texttt{case|strategy|model}. Mã định danh của trace này được tạo ra một cách tường minh từ mã định danh lượt chạy, do đó việc chạy lại một ô cấu hình sẽ cập nhật chính xác vào trace cũ thay vì tạo ra dữ liệu trùng lặp; ngữ cảnh cục bộ theo luồng (thread-local context) giúp phân tách rõ ràng siêu dữ liệu giữa các lượt chạy song song. Mọi thao tác kết nối với Langfuse đều được bọc trong các khối xử lý ngoại lệ (exception handling), đảm bảo lỗi truyền tải dữ liệu giám sát không bao giờ làm ảnh hưởng đến kết quả thực nghiệm cốt lõi.
 
 Hình~\ref{fig:langfuse-list} và Hình~\ref{fig:langfuse-detail} minh họa giao diện giám sát trên cloud thu được. Giao diện danh sách (Hình~\ref{fig:langfuse-list}) ghi lại mỗi lời gọi mô hình thành một hàng (bao gồm cả câu hỏi kiểm tra và chuỗi kết quả được sinh ra cùng đầu vào, đầu ra và siêu dữ liệu tương ứng), hỗ trợ bộ lọc nhanh theo kịch bản, chiến lược hoặc mô hình. Khi đi sâu vào chi tiết của một lượt chạy cụ thể (Hình~\ref{fig:langfuse-detail}), hệ thống hiển thị toàn bộ cây lời gọi (call tree) được đính kèm dưới một trace duy nhất; đồng thời đối với bất kỳ lời gọi nào, người dùng đều có thể kiểm tra chính xác prompt đầu vào, câu trả lời dạng cấu trúc nhận được, số lượng token tiêu thụ và độ trễ hệ thống. Đây chính là yếu tố cốt lõi giúp một lượt chạy có thể được hậu kiểm toàn diện.
 
@@ -124,7 +124,7 @@ Hình~\ref{fig:langfuse-list} và Hình~\ref{fig:langfuse-detail} minh họa gia
 
 \subsection{Chấm điểm lại ngoại tuyến và hậu kiểm}
 
-Do mỗi lượt chạy đều lưu trữ lại \emph{câu trả lời thô} (raw answer) của mô hình thử nghiệm tại từng giai đoạn, điểm số thực nghiệm có thể được tính toán lại mà không cần phải thực hiện truy vấn lại mô hình. Công cụ \texttt{analysis/rescore} cho phép tính lại điểm các kiểu khớp dữ liệu tường minh (\texttt{exact}, \texttt{contains} và các biến thể tập hợp) một cách cục bộ và tức thì, đồng thời tái sử dụng các kết quả phán quyết của mô hình trọng tài ngữ nghĩa đã được lưu trong bộ nhớ đệm (cache). Nhờ đó, khi có một sự điều chỉnh trong bộ benchmark — ví dụ: sửa lại một kiểu khớp dữ liệu được phát hiện là chưa chuẩn xác sau quá trình hậu kiểm chéo giữa các mô hình (chẳng hạn như một giai đoạn mà cả 16 ô cấu hình đều đạt điểm gần bằng 0, dấu hiệu cho thấy có lỗi trong thiết kế benchmark chứ không phải do mô hình lỗi) — thay đổi này sẽ được cập nhật cho toàn bộ 640 lượt chạy chỉ trong vòng chưa đầy một giây mà không phát sinh thêm bất kỳ chi phí API nào. Việc tách biệt quá trình chấm điểm ra khỏi quá trình thực thi giúp việc tinh chỉnh và tối ưu hóa bộ benchmark diễn ra vô cùng linh hoạt ngay cả khi các lượt gọi mô hình tốn kém đã hoàn tất.
+Do mỗi lượt chạy đều lưu trữ lại \emph{câu trả lời thô} (raw answer) của mô hình thử nghiệm tại từng giai đoạn, điểm số thực nghiệm có thể được tính toán lại mà không cần phải thực hiện truy vấn lại mô hình. Công cụ \texttt{analysis/rescore} cho phép tính lại điểm các kiểu khớp dữ liệu tường minh (\texttt{exact}, \texttt{contains} và các biến thể tập hợp) một cách cục bộ và tức thì, đồng thời tái sử dụng các kết quả phán quyết của mô hình trọng tài ngữ nghĩa đã được lưu trong bộ nhớ đệm (cache). Nhờ đó, mỗi khi cần điều chỉnh bộ benchmark, thay đổi sẽ được áp dụng lại cho toàn bộ 640 lượt chạy chỉ trong chưa đầy một giây mà không tốn thêm chi phí API. Một ví dụ điển hình: sau khi hậu kiểm chéo giữa các mô hình, ta có thể phát hiện một kiểu khớp dữ liệu chưa chuẩn xác --- dấu hiệu là một giai đoạn mà cả 16 ô cấu hình đều gần như 0 điểm, tức lỗi nằm ở thiết kế benchmark chứ không phải ở mô hình. Khi đó chỉ cần sửa kiểu khớp rồi chấm lại cục bộ, không phải chạy lại mô hình. Việc tách biệt quá trình chấm điểm ra khỏi quá trình thực thi giúp việc tinh chỉnh và tối ưu hóa bộ benchmark diễn ra vô cùng linh hoạt ngay cả khi các lượt gọi mô hình tốn kém đã hoàn tất.
 
 \section{Các tham số đánh giá}
 \label{sec:exp-metrics}
@@ -133,8 +133,8 @@ Kết quả thực nghiệm được thống kê và báo cáo thông qua một 
 
 \begin{itemize}
   \item \textbf{Điểm số trajectory (Trajectory score):} Giá trị trung bình cộng của điểm số các giai đoạn (stage scores) trong một lượt chạy (trong đó điểm số của mỗi stage là trung bình có trọng số của các trường dữ liệu thành phần, đồng thời chịu ràng buộc bởi ngưỡng đạt và quy tắc trường dữ liệu quyết định). Đây là chỉ số chính dùng để đánh giá năng lực tổng thể của hệ thống.
-  \item \textbf{Điểm số theo năng lực (Capability score):} Điểm số stage trung bình được phân nhóm theo năm năng lực cốt lõi, giúp làm rõ chiến lược nào tối ưu cho \emph{loại} yêu cầu bộ nhớ nào.
-  \item \textbf{Tính nhất quán theo độ sâu (Consistency-by-depth):} Điểm số trung bình của các giai đoạn truy hồi (recall stages) được phân nhóm theo vị trí của chúng trong chu kỳ ngữ cảnh (chia thành ba phần: đầu / giữa / cuối chu kỳ); trong đó \emph{hệ số góc} (slope = cuối\,$-$\,đầu) được dùng để định lượng mức độ mất thông tin (forgetting).
+  \item \textbf{Điểm số theo năng lực (Capability score):} Điểm số stage trung bình được phân nhóm theo 5 năng lực cốt lõi, giúp làm rõ chiến lược nào tối ưu cho \emph{loại} yêu cầu bộ nhớ nào.
+  \item \textbf{Tính nhất quán theo độ sâu (Consistency-by-depth):} Điểm số trung bình của các giai đoạn truy hồi (recall stages) được phân nhóm theo vị trí của chúng trong chu kỳ ngữ cảnh (chia thành 3 phần: đầu / giữa / cuối chu kỳ); trong đó \emph{hệ số góc} (slope = cuối\,$-$\,đầu) được dùng để định lượng mức độ mất thông tin (forgetting).
   \item \textbf{Độ chính xác cập nhật (Update correctness):} Tỷ lệ phần trăm các câu hỏi kiểm tra tính năng cập nhật trạng thái (state-update probes) trả về chính xác giá trị sau khi đã thay đổi (chỉ số này càng cao càng tốt).
   \item \textbf{Tỷ lệ suy giảm hiệu năng do dùng thông tin cũ (Regression rate):} Tỷ lệ phần trăm các giai đoạn mà mô hình bị quay lại sử dụng các giá trị đã bị thay thế (chỉ số này càng thấp càng tốt).
   \item \textbf{Số lượng lỗi (Failure counts):} Tổng số lượng giai đoạn bị đánh giá là lỗi, được phân loại chi tiết theo từng dạng lỗi đặc trưng phát sinh trong quá trình vận hành.
@@ -142,16 +142,29 @@ Kết quả thực nghiệm được thống kê và báo cáo thông qua một 
   \item \textbf{Hiệu năng tài nguyên (Efficiency):} Lượng token đầu vào/đầu ra (input/output token) tiêu thụ trung bình và số lượng lời gọi mô hình trên mỗi lượt chạy.
 \end{itemize}
 
+Một cách hình thức, gọi $\mathcal{S}$ là tập các stage của một trajectory và $s_j$ là điểm của stage $j$ (Mục~\ref{sec:protocol}); $\mathcal{S}_c$ là tập stage thuộc năng lực $c$; $\mathcal{P}_{u}$ là tập probe cập nhật trạng thái và $\mathcal{P}_{\text{img}}$ là tập probe chỉ-hình-ảnh. Khi đó các tham số định lượng chính được tính như sau:
+\begin{align*}
+\text{Trajectory score} &= \frac{1}{|\mathcal{S}|}\sum_{j\in\mathcal{S}} s_j
+\qquad\qquad
+\text{Capability score}(c) = \frac{1}{|\mathcal{S}_c|}\sum_{j\in\mathcal{S}_c} s_j \\[2pt]
+\text{Update correctness} &= \frac{\bigl|\{\,p\in\mathcal{P}_{u}:\ \text{trả đúng giá trị mới}\,\}\bigr|}{|\mathcal{P}_{u}|} \\[2pt]
+\text{Regression rate} &= \frac{\bigl|\{\,p\in\mathcal{P}_{u}:\ \text{trả về giá trị cũ}\,\}\bigr|}{|\mathcal{P}_{u}|} \\[2pt]
+\text{Consistency slope} &= \bar{s}_{\text{cuối}} - \bar{s}_{\text{đầu}}
+\qquad\qquad
+\text{Image-only score} = \frac{1}{|\mathcal{P}_{\text{img}}|}\sum_{p\in\mathcal{P}_{\text{img}}} \mathrm{score}(p)
+\end{align*}
+trong đó $\bar{s}_{\text{đầu}}$ và $\bar{s}_{\text{cuối}}$ lần lượt là điểm truy hồi trung bình ở phần ba đầu và phần ba cuối của horizon; hệ số góc (slope) dương càng lớn thể hiện mức quên thông tin càng nặng. Điểm số trajectory ở đây lấy trung bình trên các stage (điểm câu trả lời cuối cùng được báo cáo tách riêng).
+
 \section{Kết quả chính và tính bền vững trên các mô hình}
 \label{sec:exp-main}
 
-Bảng~\ref{tab:exp-traj} tổng hợp điểm số trajectory trung bình cho từng ô cấu hình ma trận (mô hình $\times$ chiến lược). Kết quả cho thấy chiến lược truy hồi (\texttt{retrieval}) đạt hiệu năng cao nhất trên tất cả các mô hình backbone, theo sau là chiến lược cập nhật (\texttt{update}); hai vị trí cuối cùng là sự cạnh tranh giữa chiến lược tóm tắt (\texttt{summary}) và không bộ nhớ (\texttt{no-memory}).
+Bảng~\ref{tab:exp-traj} tổng hợp điểm số trajectory trung bình cho từng ô cấu hình ma trận (mô hình $\times$ chiến lược). Kết quả cho thấy chiến lược truy hồi (\texttt{retrieval}) đạt hiệu năng cao nhất trên tất cả các mô hình backbone, theo sau là chiến lược cập nhật (\texttt{update}); 2 vị trí cuối cùng là sự cạnh tranh giữa chiến lược tóm tắt (\texttt{summary}) và không bộ nhớ (\texttt{no-memory}).
 
 \begin{table}[H]
 \centering
 \caption{Điểm số trajectory trung bình (mô hình $\times$ chiến lược). Giá trị tốt nhất trên mỗi hàng được in đậm.}
 \label{tab:exp-traj}
-\begin{tabular}{lccccc}
+\begin{tabularx}{\textwidth}{@{}l *{5}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Mô hình Backbone} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} & \textbf{Trung bình} \\
 \midrule
@@ -160,21 +173,21 @@ Qwen3-VL-32B     & 0.56 & \textbf{0.83} & 0.54 & 0.68 & 0.65 \\
 GPT-4o-mini      & 0.50 & \textbf{0.79} & 0.53 & 0.53 & 0.59 \\
 Qwen2.5-VL-72B   & 0.50 & \textbf{0.79} & 0.48 & 0.57 & 0.58 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-Phát hiện quan trọng nhất rút ra từ thực nghiệm là \emph{tính bền vững} (robustness): trên cả bốn mô hình backbone độc lập, thứ hạng của các chiến lược quản lý bộ nhớ hoàn toàn trùng khớp theo thứ tự: \textbf{retrieval $>$ update $>$ \{summary, no-memory\}}, trong đó \texttt{retrieval} luôn đứng đầu và \texttt{update} luôn đứng thứ hai. Do bốn mô hình thử nghiệm này khác nhau hoàn toàn về họ mô hình, kích thước tham số lẫn nhà cung cấp, sự đồng thuận này chứng minh rằng các kết luận thu được phản ánh đúng bản chất đặc trưng của chính chiến lược bộ nhớ đó chứ không phụ thuộc vào bất kỳ mô hình cụ thể nào — đây chính là tín hiệu bảo chứng cho tính bền vững xuyên mô hình thay thế cho các khoảng sai số chính quy (giải quyết câu hỏi xuyên suốt của EQ).
+Phát hiện quan trọng nhất rút ra từ thực nghiệm là \emph{tính bền vững} (robustness): trên cả 4 mô hình backbone độc lập, thứ hạng của các chiến lược quản lý bộ nhớ hoàn toàn trùng khớp theo thứ tự: \textbf{retrieval $>$ update $>$ \{summary, no-memory\}}, trong đó \texttt{retrieval} luôn đứng đầu và \texttt{update} luôn đứng thứ hai. Do 4 mô hình thử nghiệm này khác nhau hoàn toàn về họ mô hình, kích thước tham số lẫn nhà cung cấp, sự đồng thuận này chứng minh rằng các kết luận thu được phản ánh đúng bản chất đặc trưng của chính chiến lược bộ nhớ đó chứ không phụ thuộc vào bất kỳ mô hình cụ thể nào — đây chính là tín hiệu bảo chứng cho tính bền vững xuyên mô hình thay thế cho các khoảng sai số chính quy (giải quyết câu hỏi xuyên suốt của EQ).
 
 \section{Tính nhất quán của bộ nhớ trên chu kỳ dài}
 \label{sec:exp-consistency}
 
-Để giải quyết câu hỏi thực nghiệm EQ1, các giai đoạn truy hồi thông tin được phân nhóm dựa trên vị trí xuất hiện của chúng trong chu kỳ trajectory. Bảng~\ref{tab:exp-depth} và Hình~\ref{fig:exp-consistency} thể hiện độ chính xác truy hồi ở ba phân đoạn đầu, giữa và cuối chu kỳ ngữ cảnh (được tính trung bình trên cả bốn mô hình).
+Để giải quyết câu hỏi thực nghiệm EQ1, các giai đoạn truy hồi thông tin được phân nhóm dựa trên vị trí xuất hiện của chúng trong chu kỳ trajectory. Bảng~\ref{tab:exp-depth} và Hình~\ref{fig:exp-consistency} thể hiện độ chính xác truy hồi ở 3 phân đoạn đầu, giữa và cuối chu kỳ ngữ cảnh (được tính trung bình trên cả 4 mô hình).
 
 \begin{table}[H]
 \centering
 \caption{Điểm số truy hồi theo vị trí trong chu kỳ ngữ cảnh (tính trung bình trên các mô hình); hệ số góc (slope) $=$ cuối\,$-$\,đầu.}
 \label{tab:exp-depth}
-\begin{tabular}{lcccc}
+\begin{tabularx}{\textwidth}{@{}l *{4}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Chiến lược} & \textbf{Đầu chu kỳ} & \textbf{Giữa chu kỳ} & \textbf{Cuối chu kỳ} & \textbf{Hệ số góc (slope)} \\
 \midrule
@@ -183,13 +196,13 @@ summary   & 0.49 & 0.57 & 0.69 & $+0.20$ \\
 update    & 0.67 & 0.66 & 0.71 & $+0.04$ \\
 retrieval & 0.84 & 0.91 & 0.87 & $+0.04$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.72\linewidth]{consistency_curve}
-\caption{Tính nhất quán truy hồi theo độ sâu ngữ cảnh (trung bình trên bốn mô hình). Mô hình cơ sở không bộ nhớ (\texttt{no-memory}) thể hiện một "đường cong quên" dốc; trong khi các chiến lược có cơ chế lưu trữ bộ nhớ rõ ràng giữ được đường biên đồ thị gần như đi ngang.}
+\caption{Tính nhất quán truy hồi theo độ sâu ngữ cảnh (trung bình trên 4 mô hình). Mô hình cơ sở không bộ nhớ (\texttt{no-memory}) thể hiện một "đường cong quên" dốc; trong khi các chiến lược có cơ chế lưu trữ bộ nhớ rõ ràng giữ được đường biên đồ thị gần như đi ngang.}
 \label{fig:exp-consistency}
 \end{figure}
 
@@ -204,7 +217,7 @@ Việc phân rã kết quả điểm số theo hệ thống phân loại năng l
 \centering
 \caption{Điểm số trung bình theo chiến lược $\times$ năng lực (tính trung bình trên các mô hình). Giá trị tốt nhất trên mỗi cột được in đậm.}
 \label{tab:exp-cap}
-\begin{tabular}{lccccc}
+\begin{tabularx}{\textwidth}{@{}l *{5}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Chiến lược} & \textbf{recall} & \textbf{causal} & \textbf{state-update} & \textbf{abstraction} & \textbf{constraint} \\
 \midrule
@@ -213,13 +226,13 @@ update    & 0.68          & 0.54          & 0.56          & 0.55          & 0.49
 summary   & 0.58          & 0.49          & 0.44          & 0.47          & 0.49 \\
 no-memory & 0.49          & 0.47          & 0.46          & 0.49          & 0.71 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.74\linewidth]{capability_heatmap}
-\caption{Bản đồ nhiệt (heatmap) thể hiện điểm số trung bình theo chiến lược $\times$ năng lực (tính trung bình trên bốn mô hình).}
+\caption{Bản đồ nhiệt (heatmap) thể hiện điểm số trung bình theo chiến lược $\times$ năng lực (tính trung bình trên 4 mô hình).}
 \label{fig:exp-capability}
 \end{figure}
 
@@ -228,13 +241,13 @@ Chiến lược truy hồi (\texttt{retrieval}) áp đảo hoàn toàn ở mọi
 \section{Phân loại và định danh dạng lỗi}
 \label{sec:exp-failure}
 
-Mỗi giai đoạn thử nghiệm bị lỗi đều được định danh và phân loại vào một dạng lỗi đặc trưng dựa trên hệ thống phân loại tại Mục~\ref{sec:failure-taxonomy}. Bảng~\ref{tab:exp-fail} tổng hợp số lượng lỗi xuất hiện trên cả bốn mô hình, và Hình~\ref{fig:exp-failure} trực quan hóa các hồ sơ lỗi (failure profiles) này.
+Mỗi giai đoạn thử nghiệm bị lỗi đều được định danh và phân loại vào một dạng lỗi đặc trưng dựa trên hệ thống phân loại tại Mục~\ref{sec:failure-taxonomy}. Bảng~\ref{tab:exp-fail} tổng hợp số lượng lỗi xuất hiện trên cả 4 mô hình, và Hình~\ref{fig:exp-failure} trực quan hóa các hồ sơ lỗi (failure profiles) này.
 
 \begin{table}[H]
 \centering
-\caption{Thống kê số lượng lỗi theo chiến lược $\times$ dạng lỗi đặc trưng (tổng hợp trên cả bốn mô hình).}
+\caption{Thống kê số lượng lỗi theo chiến lược $\times$ dạng lỗi đặc trưng (tổng hợp trên cả 4 mô hình).}
 \label{tab:exp-fail}
-\begin{tabular}{lccccc}
+\begin{tabularx}{\textwidth}{@{}l *{5}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Chiến lược} & \textbf{att.\ dilution} & \textbf{regression} & \textbf{cascading} & \textbf{stalling} & \textbf{Tổng số lỗi} \\
 \midrule
@@ -243,25 +256,25 @@ update    & 169 & 140 & 86 & 54 & 449 \\
 summary   & 212 & 152 & 93 & 64 & 521 \\
 no-memory & 268 & 116 & 89 & 58 & 531 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.72\linewidth]{failure_heatmap}
-\caption{Số lượng lỗi theo chiến lược bộ nhớ (tổng hợp từ cả bốn mô hình). Lỗi suy giảm chú ý (attention dilution) chiếm tỷ trọng lớn ở các chiến lược dễ mất thông tin; trong khi lỗi suy giảm hiệu năng do dùng thông tin cũ (regression) xuất hiện với tần suất tương đối cao ở các chiến lược nén dữ liệu.}
+\caption{Số lượng lỗi theo chiến lược bộ nhớ (tổng hợp từ cả 4 mô hình). Lỗi suy giảm chú ý (attention dilution) chiếm tỷ trọng lớn ở các chiến lược dễ mất thông tin; trong khi lỗi suy giảm hiệu năng do dùng thông tin cũ (regression) xuất hiện với tần suất tương đối cao ở các chiến lược nén dữ liệu.}
 \label{fig:exp-failure}
 \end{figure}
 
-Ba kết luận quan trọng được rút ra từ biểu đồ phân tích lỗi:
+3 kết luận quan trọng được rút ra từ biểu đồ phân tích lỗi:
 
 Thứ nhất, chiến lược \texttt{retrieval} chứng minh được tính bền vững cao nhất khi có số lượng lỗi chỉ bằng khoảng một nửa so với các phương pháp còn lại (216 so với khoảng từ 449 đến 531 lỗi).
 
-Thứ hai, \emph{bản chất} của lỗi có sự khác biệt rõ rệt tùy thuộc vào từng chiến lược: lỗi suy giảm chú ý (\emph{attention dilution}) chiếm thế áp đảo ở chiến lược \texttt{no-memory} (268) và \texttt{summary} (212) — điều này hoàn toàn hợp lý khi mô hình bị mất tập trung do hiện tượng quên thông tin hoặc do nén dữ liệu quá mức; trong khi đó, lỗi dùng thông tin cũ (\emph{regression} - trả về một giá trị đã lỗi thời) lại xuất hiện tương đối thường xuyên ở hai chiến lược nén và cấu trúc hóa bộ nhớ.
+Thứ hai, \emph{bản chất} của lỗi có sự khác biệt rõ rệt tùy thuộc vào từng chiến lược: lỗi suy giảm chú ý (\emph{attention dilution}) chiếm thế áp đảo ở chiến lược \texttt{no-memory} (268) và \texttt{summary} (212) — điều này hoàn toàn hợp lý khi mô hình bị mất tập trung do hiện tượng quên thông tin hoặc do nén dữ liệu quá mức; trong khi đó, lỗi dùng thông tin cũ (\emph{regression} - trả về một giá trị đã lỗi thời) lại xuất hiện tương đối thường xuyên ở 2 chiến lược nén và cấu trúc hóa bộ nhớ.
 
 Thứ ba, cơ chế phân loại lỗi này hoàn toàn nhất quán với các neo năng lực (capability anchors) đã thiết kế từ trước: các lỗi về truy hồi thông tin ánh xạ trực tiếp vào lỗi suy giảm chú ý ($93\%$), năng lực suy luận nhân quả ánh xạ vào lỗi suy luận dây chuyền (\emph{cascading}, $100\%$), năng lực cập nhật trạng thái ánh xạ vào lỗi dùng thông tin cũ (\emph{regression}, $100\%$), năng lực trừu tượng hóa ánh xạ vào lỗi đình trệ phản hồi (\emph{stalling}, $93\%$), và năng lực theo dõi ràng buộc phần lớn ánh xạ vào lỗi dùng thông tin cũ ($84\%$).
 
-Cuối cùng, hồ sơ lỗi này gần như độc lập với mô hình nền tảng sử dụng: cả bốn mô hình backbone đều ghi nhận lỗi suy giảm chú ý là dạng lỗi xuất hiện phổ biến nhất. Điều này chứng minh rằng kết quả chẩn đoán phản ánh đúng bản chất đặc trưng của \emph{chiến lược bộ nhớ} chứ không phải do sai số từ mô hình nền tảng. Kết quả này đã hiện thực hóa khẳng định cốt lõi về mặt chẩn đoán của bộ benchmark: hệ thống không chỉ báo cáo tần suất gặp lỗi của một chiến lược mà còn chỉ rõ chiến lược đó thường mắc lỗi theo cách đặc trưng nào.
+Cuối cùng, hồ sơ lỗi này gần như độc lập với mô hình nền tảng sử dụng: cả 4 mô hình backbone đều ghi nhận lỗi suy giảm chú ý là dạng lỗi xuất hiện phổ biến nhất. Điều này chứng minh rằng kết quả chẩn đoán phản ánh đúng bản chất đặc trưng của \emph{chiến lược bộ nhớ} chứ không phải do sai số từ mô hình nền tảng. Kết quả này đã hiện thực hóa khẳng định cốt lõi về mặt chẩn đoán của bộ benchmark: hệ thống không chỉ báo cáo tần suất gặp lỗi của một chiến lược mà còn chỉ rõ chiến lược đó thường mắc lỗi theo cách đặc trưng nào.
 
 \section{Tương tác giữa chiến lược và mô hình nền tảng}
 \label{sec:exp-interaction}
@@ -279,7 +292,7 @@ Một giả thuyết tự nhiên được đặt ra là chiến lược cập nh
 \centering
 \caption{Độ chính xác cập nhật bộ nhớ (Memory-update correctness) theo mô hình $\times$ chiến lược (chỉ số này càng cao càng tốt).}
 \label{tab:exp-updatecorr}
-\begin{tabular}{lccccc}
+\begin{tabularx}{\textwidth}{@{}l *{5}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Mô hình Backbone} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} & \textbf{Trung bình} \\
 \midrule
@@ -288,14 +301,14 @@ Qwen3-VL-32B     & 0.47 & 0.67 & 0.40 & 0.65          & 0.55 \\
 Qwen2.5-VL-72B   & 0.43 & 0.56 & 0.43 & 0.53          & 0.49 \\
 GPT-4o-mini      & 0.43 & 0.62 & 0.41 & 0.41          & 0.47 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{table}[H]
 \centering
 \caption{Tỷ lệ suy giảm hiệu năng do dùng thông tin cũ (Regression rate) theo mô hình $\times$ chiến lược (chỉ số này càng thấp càng tốt).}
 \label{tab:exp-regression}
-\begin{tabular}{lccccc}
+\begin{tabularx}{\textwidth}{@{}l *{5}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Mô hình Backbone} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} & \textbf{Trung bình} \\
 \midrule
@@ -304,7 +317,7 @@ Qwen3-VL-32B     & 0.50 & 0.34 & 0.59 & 0.38 & 0.45 \\
 Qwen2.5-VL-72B   & 0.53 & 0.44 & 0.53 & 0.47 & 0.49 \\
 GPT-4o-mini      & 0.53 & 0.38 & 0.62 & 0.59 & 0.53 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 Đối với năng lực cập nhật trạng thái, chiến lược \texttt{update} chỉ đánh bại \texttt{retrieval} trên mô hình backbone mạnh nhất (Gemini, 0.66 so với 0.65); ngang ngửa trên Qwen3, và thấp \emph{dưới} mức của \texttt{retrieval} trên các mô hình yếu hơn như Qwen2.5 và GPT-4o-mini, thậm chí giảm mạnh xuống còn 0.41 trên GPT-4o-mini. Nguyên nhân của hiện tượng này là do chiến lược \texttt{update} phụ thuộc hoàn toàn vào khả năng mô hình tự xây dựng và hiệu chỉnh một trạng thái cấu trúc (structured state) một cách chính xác sau mỗi bước. Các mô hình yếu hơn thường tự làm nhiễu loạn hoặc sai lệch trạng thái của chính mình; do đó, lợi thế của việc duy trì trạng thái tường minh chỉ thực sự được phát huy khi mô hình nền tảng đủ mạnh để quản lý nó. Ngược lại, chiến lược truy hồi (\texttt{retrieval}) chỉ đơn thuần là tìm nạp lại các sự kiện thô nên không bị ràng buộc bởi sự phụ thuộc này, từ đó trở thành một lựa chọn mặc định an toàn hơn. Mối quan hệ tương tác này — chỉ có thể quan sát được nhờ việc bộ benchmark phân tách điểm số chi tiết theo từng năng lực và từng mô hình — là một kết quả quan trọng mà một điểm số tổng hợp duy nhất không thể làm nổi bật được.
@@ -312,13 +325,13 @@ GPT-4o-mini      & 0.53 & 0.38 & 0.62 & 0.59 & 0.53 \\
 \section{Phân tích theo nguồn dữ liệu thử nghiệm}
 \label{sec:exp-source}
 
-Do 40 kịch bản thử nghiệm được tổng hợp từ ba nguồn dữ liệu có đặc trưng khác nhau, việc phân rã điểm số trajectory theo nguồn (Bảng~\ref{tab:exp-source}, Hình~\ref{fig:exp-source}) giúp làm rõ loại tác vụ ảnh hưởng như thế nào đến hiệu quả của từng chiến lược — một phân tích mà các bài báo khoa học (paper) thường phải lược bỏ do giới hạn dung lượng trang viết.
+Do 40 kịch bản thử nghiệm được tổng hợp từ 3 nguồn dữ liệu có đặc trưng khác nhau, việc phân rã điểm số trajectory theo nguồn (Bảng~\ref{tab:exp-source}, Hình~\ref{fig:exp-source}) giúp làm rõ loại tác vụ ảnh hưởng như thế nào đến hiệu quả của từng chiến lược — một phân tích mà các bài báo khoa học (paper) thường phải lược bỏ do giới hạn dung lượng trang viết.
 
 \begin{table}[H]
 \centering
 \caption{Điểm số trajectory theo nguồn benchmark $\times$ chiến lược (tính trung bình trên các mô hình).}
 \label{tab:exp-source}
-\begin{tabular}{lcccc}
+\begin{tabularx}{\textwidth}{@{}l *{4}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Nguồn dữ liệu} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} \\
 \midrule
@@ -326,7 +339,7 @@ AMA-Bench (agentic)         & 0.54 & 0.74 & 0.46 & 0.51 \\
 LongMemEval (multi-session) & 0.60 & \textbf{0.85} & 0.62 & 0.66 \\
 LoCoMo (long dialogue)      & 0.38 & \textbf{0.85} & 0.50 & 0.69 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[H]
@@ -336,7 +349,7 @@ LoCoMo (long dialogue)      & 0.38 & \textbf{0.85} & 0.50 & 0.69 \\
 \label{fig:exp-source}
 \end{figure}
 
-Ba hiệu ứng phụ thuộc vào nguồn dữ liệu đã được ghi nhận:
+3 hiệu ứng phụ thuộc vào nguồn dữ liệu đã được ghi nhận:
 
 Thứ nhất, mô hình cơ sở \texttt{no-memory} \emph{sụt giảm hiệu năng nghiêm trọng trên tập LoCoMo} (0.38), nơi các chu kỳ hội thoại dài gây ra áp lực lớn nhất đối với hiện tượng quên thông tin, nhưng lại ít bị ảnh hưởng hơn trong các phiên ngắn hơn của LongMemEval (0.60).
 
@@ -351,13 +364,13 @@ Trong mọi nguồn dữ liệu, chiến lược truy hồi (\texttt{retrieval})
 
 \paragraph{Kết quả song ngữ (Bilingual).} Hiệu năng của mô hình trên các câu hỏi kiểm tra bằng tiếng Việt tương đương, và trên các mô hình backbone mạnh hơn thậm chí còn nhỉnh hơn một chút so với các câu hỏi bằng tiếng Anh. Điều này cho thấy các mô hình hàng đầu hiện nay hoàn toàn đủ năng lực xử lý các nội dung cốt lõi bằng tiếng Việt; do đó, thiết kế song ngữ giúp mở rộng phạm vi đánh giá một cách thực chất mà không làm sụt giảm điểm số một cách khiên cưỡng. Hiện tượng trộn mã (code-switching) nội bộ sự kiện cũng được đưa vào luồng sự kiện (event stream) thay vì chỉ xuất hiện đơn lẻ giữa các câu hỏi kiểm tra.
 
-\paragraph{Kết quả truy hồi chỉ dùng hình ảnh (Image-only).} Bảng~\ref{tab:exp-image} báo cáo điểm số trên các câu hỏi kiểm tra chỉ dùng hình ảnh, tức là câu trả lời chỉ có thể được khai thác từ các pixel ảnh. Chiến lược truy hồi (\texttt{retrieval}) áp đảo hoàn toàn (đạt từ 0.81 đến 0.90) vì nó lưu trữ trực tiếp chính hình ảnh đó và tìm nạp lại tại thời điểm kiểm tra. Mô hình cơ sở không bộ nhớ (\texttt{no-memory}) đạt kết quả kém nhất (đạt từ 0.33 đến 0.41) do các hình ảnh cũ đã bị đẩy ra khỏi cửa sổ ngữ cảnh. Các chiến lược nén dữ liệu nằm ở phân khúc tầm trung do bị mất mát thông tin pixel khi chúng cố gắng nén một sự kiện hình ảnh thành dạng văn bản. Cả bốn mô hình thử nghiệm đều có khả năng đọc văn bản in bên trong hình ảnh (ví dụ: trích xuất ký tự trên biển báo), xác nhận rằng các sự kiện hình ảnh mang thông tin tác vụ thực tế và có thể khai thác được.
+\paragraph{Kết quả truy hồi chỉ dùng hình ảnh (Image-only).} Bảng~\ref{tab:exp-image} báo cáo điểm số trên các câu hỏi kiểm tra chỉ dùng hình ảnh, tức là câu trả lời chỉ có thể được khai thác từ các pixel ảnh. Chiến lược truy hồi (\texttt{retrieval}) áp đảo hoàn toàn (đạt từ 0.81 đến 0.90) vì nó lưu trữ trực tiếp chính hình ảnh đó và tìm nạp lại tại thời điểm kiểm tra. Mô hình cơ sở không bộ nhớ (\texttt{no-memory}) đạt kết quả kém nhất (đạt từ 0.33 đến 0.41) do các hình ảnh cũ đã bị đẩy ra khỏi cửa sổ ngữ cảnh. Các chiến lược nén dữ liệu nằm ở phân khúc tầm trung do bị mất mát thông tin pixel khi chúng cố gắng nén một sự kiện hình ảnh thành dạng văn bản. Cả 4 mô hình thử nghiệm đều có khả năng đọc văn bản in bên trong hình ảnh (ví dụ: trích xuất ký tự trên biển báo), xác nhận rằng các sự kiện hình ảnh mang thông tin tác vụ thực tế và có thể khai thác được.
 
 \begin{table}[H]
 \centering
 \caption{Điểm số câu hỏi kiểm tra chỉ dùng hình ảnh theo mô hình $\times$ chiến lược.}
 \label{tab:exp-image}
-\begin{tabular}{lccccc}
+\begin{tabularx}{\textwidth}{@{}l *{5}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Mô hình Backbone} & \textbf{no-memory} & \textbf{retrieval} & \textbf{summary} & \textbf{update} & \textbf{Trung bình} \\
 \midrule
@@ -366,7 +379,7 @@ Qwen3-VL-32B     & 0.39 & 0.90 & 0.45 & 0.62 & 0.59 \\
 GPT-4o-mini      & 0.41 & 0.85 & 0.42 & 0.58 & 0.57 \\
 Qwen2.5-VL-72B   & 0.35 & 0.81 & 0.40 & 0.58 & 0.53 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Hiệu năng tài nguyên}
@@ -378,7 +391,7 @@ Cuối cùng, câu hỏi thực nghiệm EQ3 đặt ra vấn đề về chi phí
 \centering
 \caption{Lượng token tiêu thụ trung bình và số lời gọi mô hình trên mỗi lượt chạy theo chiến lược (tính trung bình trên các mô hình).}
 \label{tab:exp-eff}
-\begin{tabular}{lccc}
+\begin{tabularx}{\textwidth}{@{}l *{3}{>{\centering\arraybackslash}X}@{}}
 \toprule
 \textbf{Chiến lược} & \textbf{Token đầu vào} & \textbf{Token đầu ra} & \textbf{Số lời gọi mô hình} \\
 \midrule
@@ -387,7 +400,7 @@ retrieval & 12{,}781 & 297     & 8  \\
 summary   & 8{,}376  & 2{,}162 & 14 \\
 update    & 22{,}661 & 9{,}748 & 17 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[H]
@@ -404,16 +417,16 @@ Hồ sơ chi phí tài nguyên phản ánh chính xác cơ chế vận hành c�
 
 \subsection{Các phát hiện cốt lõi (Key Findings)}
 
-Khi kết hợp các kết quả lại với nhau, thực nghiệm mang lại một bức tranh ổn định và dễ lý giải về hành vi của bốn chiến lược quản lý bộ nhớ. Các phát hiện chính bao gồm:
+Khi kết hợp các kết quả lại với nhau, thực nghiệm mang lại một bức tranh ổn định và dễ lý giải về hành vi của 4 chiến lược quản lý bộ nhớ. Các phát hiện chính bao gồm:
 
 \begin{itemize}
   \item \textbf{Truy hồi là chiến lược mạnh nhất \emph{và} tiết kiệm nhất.} Chiến lược này đứng đầu trên mọi mô hình backbone (Bảng~\ref{tab:exp-traj}), duy trì hiệu năng cao và ổn định trong suốt chu kỳ ngữ cảnh (Mục~\ref{sec:exp-consistency}), áp đảo ở mọi khía cạnh năng lực (Mục~\ref{sec:exp-capability}) — trong khi vẫn thuộc nhóm tiêu tốn ít token đầu ra nhất (Mục~\ref{sec:exp-efficiency}). Do đó, đây là lựa chọn mặc định an toàn nhất.
   \item \textbf{Chiến lược duy trì trạng thái tường minh (update) chỉ hiệu quả trên một backbone đủ mạnh.} Lợi thế của nó trong các giai đoạn cập nhật trạng thái chỉ xuất hiện rõ rệt trên Gemini nhưng suy giảm trên các mô hình yếu hơn và sụt giảm nghiêm trọng trên GPT-4o-mini (Mục~\ref{sec:exp-interaction}), vì một mô hình yếu hơn sẽ tự làm sai lệch trạng thái cấu trúc mà nó được yêu cầu duy trì. Lợi ích của trạng thái tường minh vì thế bị ràng buộc chặt chẽ bởi năng lực quản lý của mô hình nền tảng.
   \item \textbf{Cơ chế nén dữ liệu làm mất mát một cách hệ thống tính toàn vẹn của các ràng buộc.} Các chiến lược tóm tắt (\texttt{summary}) và cập nhật (\texttt{update}) ghi nhận điểm số thấp nhất ở năng lực theo dõi ràng buộc (Mục~\ref{sec:exp-capability}) và thường xuyên gặp lỗi dùng thông tin cũ hơn (Mục~\ref{sec:exp-failure}), do quy tắc định dạng xuất hiện muộn bị lược bỏ khi lịch sử ngữ cảnh bị nén lại.
   \item \textbf{Mô hình cơ sở không bộ nhớ quên thông tin rất nhanh theo độ sâu ngữ cảnh.} Độ chính xác truy hồi ở đầu chu kỳ giảm xuống còn $0.19$ trong khi ở cuối chu kỳ duy trì ở mức $0.93$ (hệ số góc $+0.75$, Mục~\ref{sec:exp-consistency}) — dấu hiệu đặc trưng của một cửa sổ ngữ cảnh đơn thuần loại bỏ thông tin cũ.
-  \item \textbf{Bản chất của lỗi phụ thuộc vào chiến lược (strategy), không phụ thuộc vào mô hình.} Hồ sơ lỗi của từng chiến lược phân hóa rất rõ rệt, nhưng mỗi hồ sơ lại gần như trùng khớp trên cả bốn mô hình backbone (Mục~\ref{sec:exp-failure}); lỗi suy giảm chú ý chiếm thế áp đảo ở các chiến lược dễ mất thông tin trên mọi mô hình.
+  \item \textbf{Bản chất của lỗi phụ thuộc vào chiến lược (strategy), không phụ thuộc vào mô hình.} Hồ sơ lỗi của từng chiến lược phân hóa rất rõ rệt, nhưng mỗi hồ sơ lại gần như trùng khớp trên cả 4 mô hình backbone (Mục~\ref{sec:exp-failure}); lỗi suy giảm chú ý chiếm thế áp đảo ở các chiến lược dễ mất thông tin trên mọi mô hình.
   \item \textbf{Chiến lược tối ưu phụ thuộc vào đặc thù tác vụ.} Chiến lược no-memory sụt giảm nghiêm trọng trên các hội thoại dài của LoCoMo, chiến lược cập nhật (\texttt{update}) đạt hiệu năng tương đối tốt nhất tại đây, và cơ chế nén dữ liệu cho kết quả kém nhất trên các trajectory dạng agent của AMA-Bench (Mục~\ref{sec:exp-source}).
-  \item \textbf{Các kết luận đảm bảo tính bền vững xuyên mô hình.} Thứ hạng hiệu năng của các chiến lược (retrieval $>$ update $>$ \{summary, no-memory\}) hoàn toàn đồng nhất trên bốn mô hình độc lập, là minh chứng cho thấy bộ benchmark thực sự đo lường bản chất của các chiến lược chứ không bị nhiễu bởi một mô hình cụ thể nào.
+  \item \textbf{Các kết luận đảm bảo tính bền vững xuyên mô hình.} Thứ hạng hiệu năng của các chiến lược (retrieval $>$ update $>$ \{summary, no-memory\}) hoàn toàn đồng nhất trên 4 mô hình độc lập, là minh chứng cho thấy bộ benchmark thực sự đo lường bản chất của các chiến lược chứ không bị nhiễu bởi một mô hình cụ thể nào.
 \end{itemize}
 
 Điều quan trọng là không có phát hiện nào ở trên dựa vào một điểm số tổng hợp đơn thuần: mỗi kết luận đều được bóc tách chi tiết theo năng lực, độ sâu chu kỳ, dạng lỗi hoặc nguồn dữ liệu. Đây chính là mục tiêu thiết kế mà Chương~3 hướng tới và là minh chứng cốt lõi cho giá trị của bộ benchmark này.
@@ -425,7 +438,7 @@ Một số hạn chế dưới đây ràng buộc phạm vi kết luận của c
 \begin{itemize}
   \item \textbf{Chỉ thực hiện một lượt chạy duy nhất cho mỗi ô cấu hình.} Mỗi ma trận (kịch bản, chiến lược, mô hình) chỉ được thực thi một lần. Độ biến động trên từng ô cấu hình là tương đối lớn — độ lệch chuẩn của điểm số trajectory rơi vào khoảng $0.25$, trong đó chiến lược cập nhật và tóm tắt có mức độ nhiễu cao nhất — do đó sự đồng thuận giữa các mô hình chỉ được sử dụng như một chỉ số đại diện cho tính bền vững (robustness proxy) chứ chưa phải là một bảo chứng mang tính thống kê toán học.
   \item \textbf{Khả năng thiên vị tự thân của mô hình trọng tài.} Mô hình trọng tài được sử dụng là Gemini-Flash, đây cũng đồng thời là một mô hình thử nghiệm thành phần. Mặc dù rủi ro này đã được giảm thiểu bằng cách chấm điểm các trường ngữ nghĩa dựa trên một tài liệu tham khảo chuẩn cố định (gold reference) và tính đồng nhất của kết quả xuyên mô hình, nhưng nó vẫn chưa được loại bỏ hoàn toàn.
-  \item \textbf{Câu trả lời cuối cùng chưa thể chấm điểm lại ngoại tuyến.} Hệ thống hiện chỉ lưu trữ câu trả lời thô theo từng giai đoạn (per-stage raw answers) chứ không lưu câu trả lời thô cuối cùng (raw final answer). Do đó, một chỉnh sửa trong bộ benchmark chỉ có thể cập nhật cho điểm số của các stage chứ chưa thể áp dụng hồi tố cho điểm số của câu trả lời cuối cùng.
+  \item \textbf{Câu trả lời cuối cùng chưa thể chấm lại ngoại tuyến.} Hệ thống lưu lại câu trả lời thô (raw answer) ở \emph{mỗi giai đoạn}, nhưng \emph{không} lưu câu trả lời thô của nhiệm vụ cuối cùng. Hệ quả: khi sửa cách chấm điểm trong bộ benchmark, ta tính lại được ngay điểm của các stage mà không cần gọi lại mô hình, nhưng riêng điểm của câu trả lời cuối cùng thì vẫn phải chạy lại mô hình mới cập nhật được.
   \item \textbf{Nhãn lỗi được gán theo thiết kế định sẵn.} Việc phân loại lỗi tuân theo các neo năng lực được định nghĩa trước tại Chương~3; các nhãn này mô tả cấu trúc chẩn đoán \emph{kỳ vọng} của bộ benchmark và mang rủi ro định kiến cố hữu của bất kỳ hệ thống phân loại đóng nào, thay vì là một chẩn đoán độc lập sau thực nghiệm (post-hoc diagnosis).
   \item \textbf{Môi trường thời gian chạy mang tính giả lập.} Các sự kiện thời gian chạy (runtime events) được ghi nhận và phát lại bên trong các trajectory tĩnh. Do đó, thực nghiệm mới chỉ kiểm tra năng lực ghi nhớ \emph{về} trạng thái thời gian chạy, chứ chưa kiểm tra hành vi ứng xử của hệ thống dưới môi trường thực thi công cụ trực tiếp (live tool execution) với độ trễ thực tế và các phản hồi ngẫu nhiên.
   \item \textbf{Quy mô thực nghiệm còn khiêm tốn.} Phiên bản phát hành hiện tại chỉ gồm 40 kịch bản; một số phân tích chi tiết dựa trên các mẫu phụ có dung lượng khá nhỏ (ví dụ: phân tích chỉ dùng hình ảnh chỉ khai thác từ 10 kịch bản có chứa hình ảnh), do đó các số liệu tương ứng mang tính chất chỉ báo xu hướng nhiều hơn là độ chính xác tuyệt đối.
@@ -437,10 +450,10 @@ Một số hạn chế dưới đây ràng buộc phạm vi kết luận của c
 Các hạn chế nêu trên mở ra các định hướng rõ rệt cho các nghiên cứu tiếp theo, được sắp xếp sơ bộ theo giá trị đóng góp từ cao xuống thấp:
 
 \begin{itemize}
-  \item \textbf{Thực hiện các lượt chạy đa cấu hình ngẫu nhiên (Multi-seed runs).} Việc thực thi mỗi ô cấu hình ít nhất ba lần để thay thế chỉ số đại diện bằng các khoảng sai số thực tế là bước đi tiếp theo có giá trị cao nhất, đặc biệt đối với các chiến lược có độ nhiễu lớn như cập nhật và tóm tắt.
+  \item \textbf{Thực hiện các lượt chạy đa cấu hình ngẫu nhiên (Multi-seed runs).} Việc thực thi mỗi ô cấu hình ít nhất 3 lần để thay thế chỉ số đại diện bằng các khoảng sai số thực tế là bước đi tiếp theo có giá trị cao nhất, đặc biệt đối với các chiến lược có độ nhiễu lớn như cập nhật và tóm tắt.
   \item \textbf{Mở rộng phạm vi mô hình và dữ liệu.} Bổ sung thêm các mô hình backbone mới và mở rộng tập kịch bản thử nghiệm sẽ giúp thắt chặt các ước lượng và kiểm tra xem liệu thứ hạng các chiến lược có tổng quát hóa vượt ra ngoài phạm vi 4 mô hình và 40 kịch bản hiện tại hay không.
   \item \textbf{Áp dụng cơ chế trọng tài độc lập và đồng trọng tài (Ensemble judging).} Sử dụng mô hình trọng tài thuộc họ mã nguồn khác (hoặc một hội đồng trọng tài) đồng thời lưu trữ câu trả lời thô cuối cùng sẽ loại bỏ hoàn toàn rủi ro thiên vị tự thân, đồng thời cho phép chấm điểm lại ngoại tuyến toàn diện cho mọi trường dữ liệu.
-  \item \textbf{Bổ sung câu hỏi kiểm tra trộn mã chuyên biệt.} Thiết kế các câu hỏi kiểm tra mà bản thân câu hỏi đan xen cả tiếng Việt lẫn tiếng Anh trong cùng một câu sẽ giúp thử thách bộ nhớ đa ngôn ngữ một cách trực tiếp hơn so với cơ chế đan xen chéo giữa các sự kiện như hiện tại.
+  \item \textbf{Mở rộng sang đánh giá đa ngôn ngữ ($\ge 3$ ngôn ngữ).} Bộ benchmark hiện mới dừng ở mức song ngữ Việt--Anh. Mở rộng nội dung và câu hỏi kiểm tra ra ít nhất 3 ngôn ngữ (lý tưởng là các ngôn ngữ thuộc nhiều ngữ hệ và hệ chữ viết khác nhau) sẽ thử thách bộ nhớ đa ngôn ngữ một cách trực tiếp và toàn diện hơn so với cơ chế đan xen 2 ngôn ngữ giữa các sự kiện như hiện tại.
   \item \textbf{Triển khai môi trường thực thi thời gian chạy trực tiếp (Live runtime execution).} Thay thế các vết thời gian chạy được phát lại bằng một môi trường thực thi trực tiếp — với các công cụ thực tế, độ trễ thực và phản hồi mang tính ngẫu nhiên — sẽ chuyển đổi chiều đánh giá G4 từ "ghi nhớ trạng thái thời gian chạy" thành một bài kiểm tra áp lực thời gian chạy thực thụ.
 \end{itemize}
 
